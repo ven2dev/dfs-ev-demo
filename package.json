@@ -85,7 +85,7 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -96,7 +96,7 @@
     "jsdom": "31.0.1",
     "pg": "8.23.1",
     "tailwindcss": "4.3.5",
-    "turbo": "2.11.11",
+    "turbo": "2.11.13",
     "typescript": "^5",
     "vite-tsconfig-paths": "6.1.1",
     "vitest": "5.1.0"
