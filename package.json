@@ -83,13 +83,13 @@
     "@firebase/rules-unit-testing": "6.0.0",
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/dom": "10.4.2",
-    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "^24.19.2",
     "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "firebase-tools": "15.36.0",
@@ -99,7 +99,7 @@
     "turbo": "2.11.11",
     "typescript": "^5",
     "vite-tsconfig-paths": "6.1.1",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "workspaces": [
     "apps/*",
