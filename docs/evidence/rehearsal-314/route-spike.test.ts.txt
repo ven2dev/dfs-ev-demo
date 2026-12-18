@@ -1,0 +1,164 @@
+import { readFile } from "node:fs/promises";
+import { inspect } from "node:util";
+import { Pool, type PoolConfig, type QueryConfig } from "pg";
+import { neon, neonConfig } from "@neondatabase/serverless";
+import { expect, it, vi } from "vitest";
+import { withMigratedDatabase, type ScratchConfig } from "@dfs-ev/db-tooling/test-support/migrated";
+import type { createPgSqlOwner } from "../../apps/web/src/lib/pgPool.server";
+
+const binding = vi.hoisted(() => ({
+  createPool: undefined as ((config: PoolConfig) => Pool) | undefined,
+  owners: [] as ReturnType<typeof createPgSqlOwner>[], weather: vi.fn(), sdk: vi.fn(),
+}));
+// Keep db.ts, its actual owner, configuration policy, adapter and pg transport.
+// Only replace the socket destination with the harness-verified local fixture.
+vi.mock("../../apps/web/src/lib/pgPool.server", async original => {
+  const actual = await original<typeof import("../../apps/web/src/lib/pgPool.server")>();
+  return { ...actual, createPgSqlOwner: (options: Parameters<typeof createPgSqlOwner>[0]) => {
+    const owner = actual.createPgSqlOwner({ ...options, createPool: config => {
+      if (!binding.createPool) throw new Error("Local entry transport is not bound.");
+      return binding.createPool(config);
+    } });
+    binding.owners.push(owner);
+    return owner;
+  } };
+});
+
+vi.mock("../../apps/web/src/lib/firebaseAdmin", () => ({ getAdminAuth: binding.sdk }));
+
+const sport = "americanfootball_nfl", event = "synthetic-entry-309", market = "player_pass_yds";
+const context = { startTime: "2030-01-01T00:00:00Z", homeTeam: "Synthetic home", awayTeam: "Synthetic away", venueLat: 0, venueLon: 0 };
+const providerEvent = (bookmakers: unknown[] = []) => ({ id: event, sport_key: sport,
+  commence_time: context.startTime, home_team: context.homeTeam, away_team: context.awayTeam, bookmakers });
+const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json", "x-requests-remaining": "10000", "x-requests-used": "1", "x-requests-last": "1" },
+});
+
+function transport(target: ScratchConfig) {
+  const trace: { text: string; values?: unknown[] }[] = [];
+  const counts = { pools: 0, connections: 0, checkouts: 0, releases: 0, discards: 0 };
+  const pools: Pool[] = [];
+  binding.createPool = config => {
+    expect(config.ssl).toEqual({ rejectUnauthorized: true });
+    expect(config.max).toBe(2);
+    expect(config).not.toHaveProperty("connectionString");
+    // Plaintext loopback is a test-only factory injection, never URL policy or
+    // a runtime TEST_DATABASE_URL fallback. The harness validates this target.
+    const pool = new Pool({ ...config, host: target.host, port: target.port, user: target.user,
+      password: target.password, database: target.database, ssl: false });
+    pools.push(pool); counts.pools++;
+    pool.on("connect", client => {
+      counts.connections++;
+      const query = client.query.bind(client);
+      client.query = ((input: QueryConfig) => {
+        trace.push({ text: input.text, values: input.values });
+        return query(input);
+      }) as typeof client.query;
+    });
+    pool.on("acquire", () => counts.checkouts++);
+    pool.on("release", error => { counts.releases++; if (error) counts.discards++; });
+    return pool;
+  };
+  return { trace, counts, pools };
+}
+
+async function withEntry(run: (admin: import("pg").Client, t: ReturnType<typeof transport>) => Promise<void>, proposals = false) {
+  await withMigratedDatabase(process.env, async (admin, target) => {
+    target.assertTarget(target.expected);
+    if (proposals) for (const file of ["221_shared_odds_cache.sql", "223_paid_leader_gcra.sql"]) {
+      await admin.query(await readFile(new URL("../../packages/db/proposals/" + file, import.meta.url), "utf8"));
+    }
+    vi.resetModules();
+    vi.stubEnv("DATABASE_URL", "postgres://synthetic:synthetic-server-marker-309@database.invalid/synthetic?sslmode=require");
+    vi.stubEnv("VERCEL_ENV", "production"); // Synthetic identity, no hosted command.
+    vi.stubEnv("ODDS_DATA_SOURCE", "live");
+    vi.stubEnv("ODDS_API_KEY", "synthetic-provider-marker-309");
+    vi.stubEnv("ODDS_SUBJECT_HMAC_KEYS", JSON.stringify([{ version: "v1", keyHex: "11".repeat(32) }]));
+    vi.stubEnv("ODDS_SUBJECT_POLICIES", JSON.stringify({ anonymousNetwork: { intervalMs: 1000, burst: 100 },
+      signedNetwork: { intervalMs: 1000, burst: 100 }, user: { intervalMs: 1000, burst: 100 } }));
+    binding.weather.mockReset().mockResolvedValue({ temperatureF: 60, windSpeedMph: 0, precipitationMm: 0 });
+    binding.sdk.mockReset().mockImplementation(() => { throw new Error("Synthetic entry must not initialize an SDK."); });
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unbound synthetic fetch refused."));
+    const t = transport(target.expected);
+    try {
+      if (proposals) {
+        const { initializeOddsCache } = await import("../../apps/web/src/lib/oddsCacheStartup");
+        const { initializePaidOdds } = await import("../../apps/web/src/lib/paidOddsBoundary");
+        expect(await initializeOddsCache()).toBe("shared");
+        expect(await initializePaidOdds()).toBe("ready");
+        expect(t.trace).toHaveLength(2); // Explicit startup work, outside warm counts.
+        t.trace.length = 0;
+      }
+      await run(admin, t);
+      expect(t.counts.checkouts).toBe(t.counts.releases);
+      expect(binding.sdk).not.toHaveBeenCalled();
+    } finally {
+      await Promise.all(binding.owners.splice(0).map(owner => owner.end()));
+      expect(t.pools.every(pool => pool.totalCount === 0)).toBe(true);
+      binding.createPool = undefined;
+      vi.unstubAllEnvs(); vi.restoreAllMocks();
+    }
+  });
+}
+
+
+it("314 A actual stream route reaches real pg/cache/admission with upstream-only synthetic responses", async () => {
+  await withEntry(async (admin, t) => {
+    await admin.query("INSERT INTO player_crosswalk(odds_api_name,nflverse_player_id,nflverse_player_name) VALUES ('Synthetic player','synthetic-314','Synthetic player')");
+    await admin.query("INSERT INTO player_game_stats(player_id,player_name,team,opponent,is_home,season,week,game_date,stat_type,stat_value) VALUES ('synthetic-314','Synthetic player','PHI','DAL',true,2026,1,'2026-09-10','passing_yards',250)");
+    const now = new Date();
+    const kickoff = new Date(now); kickoff.setUTCDate(now.getUTCDate() + ((7-now.getUTCDay())%7)); kickoff.setUTCHours(18,0,0,0);
+    const eventData = { id: event, sport_key: sport, commence_time: kickoff.toISOString(), home_team: "Philadelphia Eagles", away_team: "Dallas Cowboys" };
+    const upstream = { events: 0, odds: 0, weather: 0, unknown: 0 };
+    let beforeSend: string[] = [];
+    vi.mocked(fetch).mockImplementation(async input => {
+      const url = new URL(String(input));
+      if (url.hostname === "api.the-odds-api.com" && url.pathname.endsWith("/events")) { upstream.events++; return response([eventData]); }
+      if (url.hostname === "api.the-odds-api.com" && url.pathname.endsWith("/odds/")) {
+        upstream.odds++; beforeSend = t.trace.map(q=>q.text);
+        return response({ ...eventData, bookmakers: [{ key: "synthetic", markets: [{ key: market, outcomes: [
+          { name: "Over", description: "Synthetic player", point: 240, price: 2 }, { name: "Under", description: "Synthetic player", point: 240, price: 2 }
+        ] }] }] });
+      }
+      if (url.hostname === "api.open-meteo.com") { upstream.weather++; return response({ hourly: { time: [kickoff.toISOString().slice(0,13)+":00"], temperature_2m:[60], wind_speed_10m:[0], precipitation:[0] } }); }
+      upstream.unknown++; throw new Error("Unbound upstream refused.");
+    });
+    const { GET } = await import("../../apps/web/src/app/api/stream/route");
+    const { NextRequest } = await import("next/server");
+    const request = () => new NextRequest("http://localhost/api/stream?" + new URLSearchParams({ eventId:event,marketKey:market,playerName:"Synthetic player",bookmakerKey:"synthetic",direction:"over" }), { headers:{ "x-vercel-forwarded-for":"203.0.113.7" } });
+    const first = await GET(request());
+    expect(first.status).toBe(200);
+    const reader = first.body!.getReader();
+    const message = new TextDecoder().decode((await reader.read()).value); await reader.cancel();
+    expect(message).toContain('"type":"tick"');
+    expect(message).not.toMatch(/synthetic-server-marker|synthetic-provider-marker/);
+    const cacheBefore = beforeSend.filter(text => /live_prop_inputs_cache|event_market_odds_cache|claim_shared_odds_batch/.test(text));
+    const admissionBefore = beforeSend.filter(text => text.includes("admit_paid_odds("));
+    expect(cacheBefore).toHaveLength(4); expect(admissionBefore).toHaveLength(1);
+    expect(upstream).toEqual({ events:1, odds:1, weather:1, unknown:0 });
+    const leaderSql = t.trace.length;
+    expect(leaderSql).toBe(12); // event telemetry, crosswalk, history, four cache + admission, publication/telemetry/history.
+    t.trace.length=0;
+    const second = await GET(request());
+    const hitReader=second.body!.getReader();
+    expect(new TextDecoder().decode((await hitReader.read()).value)).toContain('"type":"tick"'); await hitReader.cancel();
+    expect(t.trace).toHaveLength(4); // event telemetry + crosswalk + stats + fresh cache SELECT.
+    expect(upstream).toEqual({ events:2, odds:1, weather:1, unknown:0 });
+    console.info("ROUTE314_WORK " + JSON.stringify({ selection:"synthetic production identity in localhost test process; not Preview qualification", startupSql:2, cacheBeforeProvider:4, admissionBeforeProvider:1, routeLeaderSql:leaderSql, routeFreshSql:4, upstream, checkouts:t.counts.checkouts, releases:t.counts.releases, sdkCalls:binding.sdk.mock.calls.length }));
+  }, true);
+});
+
+it("314 A keeps local forwarded headers untrusted and Preview live mode refused", async () => {
+  vi.resetModules();
+  vi.stubEnv("VERCEL_ENV", "development");
+  vi.stubEnv("ODDS_DATA_SOURCE", "live");
+  vi.stubEnv("ODDS_SUBJECT_HMAC_KEYS", JSON.stringify([{version:"v1",keyHex:"11".repeat(32)}]));
+  vi.stubEnv("ODDS_SUBJECT_POLICIES", JSON.stringify({anonymousNetwork:{intervalMs:1000,burst:100},signedNetwork:{intervalMs:1000,burst:100},user:{intervalMs:1000,burst:100}}));
+  try {
+    const {createPaidRefreshRequest}=await import("../../apps/web/src/lib/paidOddsBoundary");
+    expect(await createPaidRefreshRequest({headers:new Headers({"x-vercel-forwarded-for":"203.0.113.7"})} as import("next/server").NextRequest).resolveSubject()).toBeNull();
+    const {createServerConfig}=await import("../../apps/web/src/lib/config.server");
+    const preview=createServerConfig(name=>({VERCEL_ENV:"preview",ODDS_DATA_SOURCE:"live"})[name as "VERCEL_ENV"]);
+    expect(()=>preview.odds()).toThrow();
+  } finally { vi.unstubAllEnvs(); vi.restoreAllMocks(); }
+});

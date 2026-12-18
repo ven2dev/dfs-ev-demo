@@ -1,0 +1,8 @@
+import { createTemplateRun } from "@dfs-ev/db-tooling/test-support/templates";
+import { mkdtemp } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const directory = await mkdtemp(join(tmpdir(), "dfs314-templates-"));
+const templates = await createTemplateRun(process.env,directory);
+try { const code = await new Promise((resolve,reject)=>{const child=spawn(process.execPath,["node_modules/vitest/vitest.mjs","run","--config","314-spike.config.mts"],{stdio:"inherit",env:{...process.env,TEST_DATABASE_TEMPLATE_MANIFEST:templates.manifestPath}});child.on("error",reject);child.on("exit",resolve)});process.exitCode=code; } finally { await templates.close(); }
