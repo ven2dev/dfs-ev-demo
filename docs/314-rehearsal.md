@@ -1,10 +1,11 @@
 # Small-copy and real-app Preview rehearsal (#314)
 
-Checkpoint A, 2026-12-17; owner resolutions recorded 2026-12-18. This is an uncommitted feasibility record, not an owner
+Checkpoint A, 2026-12-17; owner resolutions and checkpoint B candidate recorded 2026-12-18. This is an implementation/feasibility record, not an owner
 execution sheet. Source export capability already passed in the owner-run first
 gate. No hosted operation is authorized by this document. The tooling branch
 retains Neon's HTTP driver. The owner resolved the Secret binding-proof contract
-and accepted the reviewer-run build pass. A is ready for review; the hosted
+and accepted the reviewer-run build pass. A is committed locally; B's commit is
+owner-approved on 2026-12-21. The hosted
 proof itself remains implementation and execution work for C/D.
 
 ## Design basis
@@ -13,7 +14,8 @@ proof itself remains implementation and execution work for C/D.
 by a separate synthetic qualification through the real application. Reuse the
 reviewed owner-command pattern: one command per stage, private input, built-in
 preflight, bounded work, sanitized receipt and cleanup of ledger-owned resources.
-This follows the approved roadmap; A implements only offline contracts/spikes.
+This follows the approved roadmap; A supplies offline contracts/spikes and B
+supplies the logical snapshot/restore commands and local PostgreSQL proofs.
 
 **Alternatives:** CDC adds change capture and reconciliation machinery unjustified
 by the approximately 2 MiB source. Reverse-delta rollback adds unnecessary data
@@ -54,8 +56,76 @@ owner review to prevent undocumented fallbacks or weaker Preview protection.
 18.7; target major 18, PS-5 Single node, AWS us-east-1; Vercel iad1 only. The owner
 confirmed 18.7 availability on 2026-12-11; provisioning requests major 18 and SQL
 records the actual patch. Effective permissions, capacity, current prices and
-quotas remain owner readiness inputs. A uses only synthetic data and loopback
+quotas remain owner readiness inputs. A/B use only synthetic data and loopback
 PostgreSQL; no account capabilities or hosted latency have been tested.
+
+### Checkpoint B verification basis (owner decision, 2026-12-18)
+
+**Pattern:** reference restore plus fixed-point verification. Restore the same
+archive into a registered disposable local PG18 reference, then compare the
+copy target with that reference. The source's structural catalog is compared
+with the reference independently of dump text. This accounts for PostgreSQL's
+first-restore deparsing of expressions without rewriting SQL or ignoring any
+constraint kind.
+
+**Alternatives:** source/target schema-text equality falsely rejects the current
+repository schema because the first restore can re-associate CHECK expression
+trees. A regex SQL normalizer could conceal a changed expression. Ignoring
+CHECK or NOT NULL constraints would omit actual integrity rules. All are
+rejected; the existing current-schema test remains a required passing case.
+
+**Exact comparison:** schema-only dumps from the target and reference use the
+same pinned PostgreSQL clients. Only the positional outer restrict/unrestrict
+framing and source-version banner are removed. Every SQL byte remains exact,
+including function bodies, CHECK expressions and whitespace. The reviewed
+provider-specific exception list is **empty**. The existing `--no-owner` /
+`--no-acl` dump convention delegates ownership, grants and default grants to
+the independent complete security inventory and approved role map; it does
+not omit those checks.
+
+**Structural comparison:** source to reference covers relations; column order,
+type, nullability and default presence; every constraint's name, kind and
+columns; index columns, uniqueness and method; function signatures and body
+hashes; types, enums and domains; ownership, grants and default grants;
+extensions; and sequence definitions/state. Duplicate-preserving row counts,
+canonical SQL-text hashes and external-reference sets remain independently
+verified. Source expressions are not rewritten to force a match.
+
+**Fixed point:** dump the reference to a new archive, restore it into a second
+scratch database and require identical schema dump text under the same framing
+rule. A mismatch refuses before the copy target is imported. The reference
+input names a registered localhost lane and an explicit map to existing local
+roles. The command takes that lane's exclusive lease; test invocations already
+hold the parent lease. Scratch databases and copied credentials are cleaned
+up on exit to prevent retained data or overlapping local work.
+
+**Targets and limits:** the synthetic fixture contains about 2 MiB of text,
+4,101 rows, three tables and three sequences; the current-schema fixture has
+64 tables, five sequences and 32 seeded rows, with all optional local fixture
+roles established before loading the schema. Work counts are submitted SQL
+**batches**, not individual SQL statements. Synthetic source: eight processes /
+20 batches; target: six / 105; reference plus fixed point: seven / 104.
+Current-schema source: eight / 143; target: six / 1,711; reference plus fixed
+point: seven / 1,710. Tests assert these budgets. No wall-clock assertion runs
+in CI. Commands retain the 900-second total bound, 30-second connection/lock
+bounds, 2 GiB minimum free-space check, 3x-size plus 512 MiB reserve, 256 MiB
+private-buffer limit and 250,000-row per-table ceiling; these bounds refuse
+unexpected growth instead of exhausting owner storage or memory.
+
+**Refusal evidence:** altered target CHECK expression; missing/extra constraint,
+index, function, grant and extension; missing NOT NULL; changed function body;
+missing table/row; sequence/default-grant drift; external-reference mismatch;
+wrong pins/role mapping/target; truncated archive; interrupted restore; and
+no-resume behavior are covered. A truncated archive now refuses in the local
+reference, making zero target imports. An interrupted target import attempts
+once, remains STOP and requests resource cleanup. Hosted deletion belongs to D.
+
+Before checkpoint C, merge the reviewed tooling branch into the rehearsal
+branch **with a merge, not a rebase**: the local driver restoration was cut
+from main. This keeps the reviewed tooling and driver histories together and
+avoids qualifying a rehearsal tree that lacks B. The merge waits for B's
+commit approval. Full suite and CI gate run on the composed tree; the branch
+remains never-merge and requires separate consent plus bindings before push.
 
 ## Branch and deployment contracts
 
@@ -139,10 +209,10 @@ transition. This pure helper does not itself connect or delete anything.
 
 ## A spikes and reproduction
 
-`node packages/db/tooling/scripts/rehearsal/copy-hash-spike.mjs` is the only new directly runnable spike on
+`node packages/db/tooling/scripts/rehearsal/copy-hash-spike.mjs` is A's directly runnable spike on
 the tooling branch. It performs no SQL or hosted I/O and removes its owned temp
 files in `finally`. Exact SQL text is framed without JavaScript numeric decoding;
-B still supplies the PostgreSQL type/collation/encoding manifest and stable
+B's candidate supplies the PostgreSQL type/collation/encoding manifest and stable
 session serialization. Sorting 8,192 small rows in memory is a 2 MiB feasibility
 proof, not a general unbounded export algorithm. No source archive is used.
 
@@ -227,13 +297,50 @@ Official sources:
 
 ## Remaining checkpoints and handoff
 
-B supplies real snapshot/restore/parity commands and local PostgreSQL type,
+B's candidate supplies real snapshot/restore/parity commands and local PostgreSQL type,
 duplicate, sequence, schema, ACL and refusal proofs. C supplies protected Preview
 mode, capacity planning and N/U qualification; D supplies provision/cleanup and
-the full offline owner flow. B starts only after a refreshed A+B estimate is
-reviewed. The approved Secret proof must be implemented and tested in C/D before
+the full offline owner flow. The owner approved B with a hard three-hour cap
+and approved its commit on 2026-12-21; C awaits a refreshed estimate and owner
+authorization.
+The approved Secret proof must be implemented and tested in C/D before
 hosted readiness is claimed. The source-pin/evidence files record A's
 limited proof; no hosted success is inferred from synthetic tests.
+
+B's local results and exact work budgets are recorded in
+`docs/evidence/rehearsal-314/copy-restore.json`. Both the synthetic copy and the
+current-schema round trip passed, including reference and fixed-point restores.
+The full app, core DB and feature-store DB suites passed on Node 24.18.1, as did
+plain lint, the CI gate, all three typechecks and the agent-run production build.
+Lane-3 cleanup and its container, volume and network absence checks passed.
+Hosted readiness is not claimed.
+
+### D work-budget target: batch ownership and grant application
+
+Owner finding, 2026-12-21: `applySecurity` in `reconcile.mjs` currently submits
+one SQL batch for each ownership/privilege operation. The current-schema proof
+uses **1,711 total target batches**; at hosted round-trip latency this is roughly
+two minutes, inside #315's write freeze. Local elapsed times do not qualify that
+hosted cost.
+
+D must submit the ownership, revoke, grant and default-grant statements in
+batched form within the **same existing transaction**, preserving statement
+order, role transitions and atomic refusal. This prevents per-object/grant
+network round trips from extending the final-copy freeze. Apply a deterministic
+budget: security-application batches are bounded by a small fixed constant,
+independent of object/grant count; the total target budget is expressed as table
+reads plus a small declared allowance for sequence/reference/catalog/control
+work on the pinned fixture. Assert the bound, including increased grant/object
+cardinality, rather than accepting a new per-grant allowance. Preserve all
+structural, exact-schema, security and fixed-point refusal probes so batching
+cannot conceal missing operations or weaken verification.
+
+D records the resulting target-batch counts and requires measured **hosted
+restore and verification time**, separately and in total, in the owner-run
+rehearsal receipt handed to #315. If hosted execution is not yet authorized,
+that measurement remains an explicit readiness/result gate; a localhost timing
+is not substituted. B's recorded 1,711-batch result remains the baseline until
+D's separately reviewed implementation.
 
 ## Checkpoint A validation record
 
