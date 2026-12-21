@@ -1,0 +1,52 @@
+{
+  "issue": 314,
+  "scope": "offline synthetic feasibility only",
+  "node": "v24.18.1",
+  "verdict": "PASS",
+  "bytes": 2097152,
+  "rounds": [
+    {
+      "bytes": 2097152,
+      "chunks": 32,
+      "sourcePasses": 1,
+      "destinationPasses": 1,
+      "elapsedMs": 5.203
+    },
+    {
+      "bytes": 2097152,
+      "chunks": 32,
+      "sourcePasses": 1,
+      "destinationPasses": 1,
+      "elapsedMs": 3.267
+    },
+    {
+      "bytes": 2097152,
+      "chunks": 32,
+      "sourcePasses": 1,
+      "destinationPasses": 1,
+      "elapsedMs": 3.431
+    },
+    {
+      "bytes": 2097152,
+      "chunks": 32,
+      "sourcePasses": 1,
+      "destinationPasses": 1,
+      "elapsedMs": 4.906
+    },
+    {
+      "bytes": 2097152,
+      "chunks": 32,
+      "sourcePasses": 1,
+      "destinationPasses": 1,
+      "elapsedMs": 3.014
+    }
+  ],
+  "canonicalRows": 8192,
+  "distinctRows": 4096,
+  "preservedDuplicateRows": 4096,
+  "corruptionDetected": true,
+  "omissionDetected": true,
+  "nullAndBoundaryDistinctions": true,
+  "hostedCalls": 0,
+  "limit": "No PostgreSQL encoding, restore parity, hosted latency or speed acceptance claim; those remain B/C."
+}

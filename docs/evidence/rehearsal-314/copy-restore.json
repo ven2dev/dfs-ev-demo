@@ -1,0 +1,94 @@
+{
+  "schema": "rehearsal-314-copy-restore-v1",
+  "recordedOn": "2026-12-18",
+  "issue": 314,
+  "checkpoint": "B",
+  "node": "24.18.1",
+  "postgresqlClient": "18.6",
+  "postgresqlServer": "18.x",
+  "verdict": "PASS",
+  "scope": "Synthetic disposable localhost PostgreSQL only; checkpoint B local proof",
+  "method": {
+    "sameArchiveReferenceRestore": true,
+    "targetReferenceSchemaBytesEqual": true,
+    "sourceReferenceStructuralInventoryEqual": true,
+    "referenceSecondRestoreFixedPoint": true,
+    "providerExceptions": [],
+    "excludedOuterFraming": ["restrict/unrestrict tokens", "source-version banner"],
+    "sqlNormalization": false,
+    "ignoredConstraintKinds": [],
+    "ownershipAndGrants": "Independent complete inventory with an explicit owner-approved role map; dump uses no-owner/no-acl",
+    "structuralInventory": ["relations", "column order/type/nullability/default presence", "all constraint names/kinds/columns", "index columns/uniqueness/method", "function signatures/body hashes", "types/enums/domains", "ownership/grants/default grants", "extensions", "sequences"]
+  },
+  "fixtures": [
+    {
+      "name": "synthetic-2MiB",
+      "logicalPayloadBytes": 2097152,
+      "counts": { "tables": 3, "sequences": 3, "rows": 4101, "externalReferenceSets": 1, "archiveBytes": 105380 },
+      "work": {
+        "source": { "processes": 8, "sqlBatches": 20 },
+        "target": { "processes": 6, "sqlBatches": 105 },
+        "referenceAndFixedPoint": { "processes": 7, "sqlBatches": 104 }
+      },
+      "observedTimingsMs": { "targetRestore": 48, "targetVerify": 169 }
+    },
+    {
+      "name": "current-repository-schema-with-complete-local-role-fixture",
+      "counts": { "tables": 64, "sequences": 5, "rows": 32, "externalReferenceSets": 0, "archiveBytes": 509755 },
+      "work": {
+        "source": { "processes": 8, "sqlBatches": 143 },
+        "target": { "processes": 6, "sqlBatches": 1711 },
+        "referenceAndFixedPoint": { "processes": 7, "sqlBatches": 1710 }
+      },
+      "observedTimingsMs": { "targetRestore": 324, "targetVerify": 206 }
+    }
+  ],
+  "refusals": ["altered CHECK expression", "missing/extra constraint", "missing NOT NULL", "missing/extra index", "missing/extra function", "changed function body", "missing/extra grant", "missing/extra extension", "missing table/row", "sequence state drift", "default-grant drift", "external-reference drift", "wrong archive pin", "missing role map", "wrong target", "truncated archive", "interrupted import", "repeated stopped nonce"],
+  "refusalWork": {
+    "invalidPinMapOrTargetSubprocesses": 0,
+    "truncatedArchiveTargetImports": 0,
+    "interruptedTargetImports": 1,
+    "repeatedStoppedNonceSubprocesses": 0
+  },
+  "limits": {
+    "connectSeconds": 30,
+    "lockSeconds": 30,
+    "totalCommandSeconds": 900,
+    "minimumFreeBytes": 2147483648,
+    "sizeMultiplier": 3,
+    "reserveBytes": 536870912,
+    "maxPrivateBytes": 268435456,
+    "maxRowsPerTable": 250000
+  },
+  "checks": {
+    "appBrowserPassed": 984,
+    "appNodePassed": 1080,
+    "existingOptInLiveTestsSkipped": 1,
+    "ownerCommandUnitTestsPassed": 10,
+    "coreTemplateSetupPassed": 2,
+    "coreNodePassed": 80,
+    "coreVitestPassed": 89,
+    "featureStoreDbPassed": 301,
+    "ciGatePassed": 63,
+    "plainNpmRunLint": "PASS",
+    "importBoundaryProbesPassed": 12,
+    "rootTypecheck": "PASS",
+    "dbTypecheck": "PASS",
+    "domainTypecheck": "PASS",
+    "productionBuild": "PASS; agent-run"
+  },
+  "lane3TeardownVerified": true,
+  "remainingLane3Containers": 0,
+  "remainingLane3Volumes": 0,
+  "remainingLane3Networks": 0,
+  "hostedRequests": 0,
+  "productionReads": 0,
+  "limitations": [
+    "Work budgets count submitted SQL batches, not semicolon-separated statements.",
+    "Elapsed times are local observations, not hosted latency acceptance or CI assertions.",
+    "The current-schema fixture explicitly establishes existing optional fixture roles before loading schema.sql so security work is deterministic.",
+    "The tooling branch retains the Neon HTTP app driver; no runtime app source, dependency manifest, lockfile or migration changes.",
+    "Protected Preview binding proof, Stage 2 and hosted resource lifecycle remain C/D work.",
+    "Before C, merge the approved tooling commit into the never-merge rehearsal branch; do not rebase."
+  ]
+}

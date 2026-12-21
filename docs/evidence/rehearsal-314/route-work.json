@@ -1,0 +1,43 @@
+{
+  "schema": "rehearsal-314-local-route-v1",
+  "recordedOn": "2026-12-17",
+  "node": "24.18.1",
+  "verdict": "PASS",
+  "testsPassed": 2,
+  "scope": "Actual stream GET in localhost rehearsal process; synthetic Production identity; not hosted Preview or speed acceptance",
+  "database": "guarded disposable localhost PostgreSQL lane-3; baseline migrations plus 221/223 proposals",
+  "work": {
+    "startupSqlOutsideWarm": 2,
+    "cacheSqlBeforeOdds": 4,
+    "admissionSqlBeforeOdds": 1,
+    "leaderRouteSql": 12,
+    "freshRouteSql": 4
+  },
+  "upstreamAfterFirst": {
+    "events": 1,
+    "odds": 1,
+    "weather": 1,
+    "unknown": 0
+  },
+  "upstreamAfterSecondCumulative": {
+    "events": 2,
+    "odds": 1,
+    "weather": 1,
+    "unknown": 0
+  },
+  "firebaseSdkCalls": 0,
+  "checkoutReleaseBalanced": true,
+  "ownedPoolsClosed": true,
+  "sseTickObserved": true,
+  "syntheticCredentialMarkersAbsent": true,
+  "localForwardedHeadersUntrusted": true,
+  "previewLiveStillRefused": true,
+  "lane3TeardownVerified": true,
+  "hostedRequests": 0,
+  "limits": [
+    "A test-only socket factory selects the guarded local target; it does not change runtime URL validation.",
+    "Firebase accessor is an unused throwing sentinel, not an authenticated-path proof.",
+    "Statement counts asserted by retained source; raw SQL and per-row data are not published.",
+    "C still needs protected Preview mode and full capacity/startup/timeout qualification."
+  ]
+}

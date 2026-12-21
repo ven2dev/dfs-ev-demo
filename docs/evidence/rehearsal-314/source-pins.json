@@ -1,0 +1,1573 @@
+{
+  "schema": "rehearsal-314-source-pins-v1",
+  "recordedOn": "2026-12-17",
+  "baseCommit": "a5af89d3aa4d6c22ae82a11b25b03812446ffe14",
+  "scope": "Checkpoint A current source pins, local pg candidate overlay and synthetic spike sources; not hosted approval",
+  "toolingBranch": "feature/dfsEV-314-rehearsal-tooling",
+  "rehearsalBranch": "rehearsal/dfsEV-314-preview-only",
+  "driverRevertToReverse": "304e1d601ab413517ab3ff624738686031e82030",
+  "driverRestorationCommitted": false,
+  "baselineCount": 284,
+  "baseline": [
+    {
+      "path": "apps/web/package.json",
+      "bytes": 1196,
+      "sha256": "f449655ad8f72fd533d9274d82cc75f3bdc77f6dcf9bfd37dbf8966500a58ad1"
+    },
+    {
+      "path": "apps/web/src/app/account/page.test.tsx",
+      "bytes": 3042,
+      "sha256": "dc00f3d87db523d9bd33cde22fc0ea00e7d8a454e0f7b13d275f5187d01959d8"
+    },
+    {
+      "path": "apps/web/src/app/account/page.tsx",
+      "bytes": 5771,
+      "sha256": "5089c3118119906fe9e4e92973ada3f1a8abdb3dcc1dc6172ec026b3c61e5d09"
+    },
+    {
+      "path": "apps/web/src/app/admin/creator-submissions/page.test.tsx",
+      "bytes": 9051,
+      "sha256": "44208cf974642fba964e0af1721c0865b1f3b6764993a8df513c729a704b8e52"
+    },
+    {
+      "path": "apps/web/src/app/admin/creator-submissions/page.tsx",
+      "bytes": 11134,
+      "sha256": "454d97130c17c4e4fd1bdc11f7006899eb00f031812a5d9984776490f9893b8b"
+    },
+    {
+      "path": "apps/web/src/app/api/account/route.ts",
+      "bytes": 2368,
+      "sha256": "88f76a08c36a172453e373dc24be66796a1d271570032a7ad15a102ec3d196b6"
+    },
+    {
+      "path": "apps/web/src/app/api/creator-submissions/route.ts",
+      "bytes": 2251,
+      "sha256": "27fa290741a980f01dbf76872db5a54e4eb58823abb1a4c5b7cc0dd21815f44d"
+    },
+    {
+      "path": "apps/web/src/app/api/cron/collect-odds/route.ts",
+      "bytes": 1580,
+      "sha256": "b4f72d5fb0ceef7f1966cdce474342d78f81ff8b894401683f4b9bf6412a80e1"
+    },
+    {
+      "path": "apps/web/src/app/api/cron/sync-player-stats/route.ts",
+      "bytes": 2129,
+      "sha256": "f86d82b12310320040294d32aa23601cd1f90c31cd7580cf31ec8f6a6744de49"
+    },
+    {
+      "path": "apps/web/src/app/api/goal/route.ts",
+      "bytes": 1035,
+      "sha256": "7068bd8c1635403401b5c51a85e81ec635957480157335634300b42794e57160"
+    },
+    {
+      "path": "apps/web/src/app/api/health/database/route.ts",
+      "bytes": 1277,
+      "sha256": "02d1bfe7404df2c7643aea7646c9409e63c91e0ef7496bb3ff0916f189d12bb4"
+    },
+    {
+      "path": "apps/web/src/app/api/health/odds-collector/route.ts",
+      "bytes": 2799,
+      "sha256": "bed3a0e5266e988f045d26b29419dde61f329fda80180d995df6b24e31e3aca5"
+    },
+    {
+      "path": "apps/web/src/app/api/health/odds-subjects/route.ts",
+      "bytes": 1661,
+      "sha256": "d07191f2467fad1d0d59e20075f865e1082d6f345f3c0f9936690ec18bb3e2e2"
+    },
+    {
+      "path": "apps/web/src/app/api/matchup-config/route.ts",
+      "bytes": 1050,
+      "sha256": "c508e75ac380c805a517739b78688410c9ce6a4325eaf31693da6a81d2c6fc3e"
+    },
+    {
+      "path": "apps/web/src/app/api/slate/[eventId]/props/route.ts",
+      "bytes": 3784,
+      "sha256": "3b5b72a7644c5b4937618e8da524f759f86d4f28ba8cc2273356721204251e48"
+    },
+    {
+      "path": "apps/web/src/app/api/slate/route.ts",
+      "bytes": 1647,
+      "sha256": "1a1f4e26351f402a3b40b66d6679deca87471a471592134407250e0be6b4a580"
+    },
+    {
+      "path": "apps/web/src/app/api/stream/route.ts",
+      "bytes": 14618,
+      "sha256": "5d08765dcb6d890edb93cffed85ec9a01fdd6a8d08b5ae54c9e6d39a6f186b5e"
+    },
+    {
+      "path": "apps/web/src/app/api/user-data/route.ts",
+      "bytes": 1120,
+      "sha256": "0711ba746b1c98ca6712652581003022cea5dc250d1afcb2107328833f8df24d"
+    },
+    {
+      "path": "apps/web/src/app/api/watchlist/route.ts",
+      "bytes": 3056,
+      "sha256": "f1e4848779a019f7aa93f31b97c3d7e570d6187afcea6aeb137c569028a7f2aa"
+    },
+    {
+      "path": "apps/web/src/app/apple-icon.png",
+      "bytes": 3277,
+      "sha256": "edcb118ac5d424f4d8f9779787a44d50f9c338f9545636a1192e0d9412cdeebf"
+    },
+    {
+      "path": "apps/web/src/app/favicon.ico",
+      "bytes": 732,
+      "sha256": "9b98b02c13b7757d13b353263260c816ca0637d0ad3d5869a0286308b75ec5f8"
+    },
+    {
+      "path": "apps/web/src/app/globals.css",
+      "bytes": 488,
+      "sha256": "769edf77bd0d101a2d26e6c5656defba8cd885ff37d92279fa293a2756fe5651"
+    },
+    {
+      "path": "apps/web/src/app/icon.svg",
+      "bytes": 527,
+      "sha256": "55a6343d06ebd2b6fa695c24518c33a53db9b7753613e6f0bbb24c066fef6dae"
+    },
+    {
+      "path": "apps/web/src/app/layout.tsx",
+      "bytes": 1834,
+      "sha256": "f2a107a99fbc1baa4e05d10b7a9b86492a7dee0101abb372b98fb15994cd7553"
+    },
+    {
+      "path": "apps/web/src/app/manifest.ts",
+      "bytes": 692,
+      "sha256": "b51214a3207a243c09ea687be64f747cbb85d02e40d4a0874e565c2953f5f73d"
+    },
+    {
+      "path": "apps/web/src/app/page.test.tsx",
+      "bytes": 5760,
+      "sha256": "c3d797f2ab6d4e184aa9f5137fa029c7df9c5ff76d0fcbe2b6c8c6c877fb6016"
+    },
+    {
+      "path": "apps/web/src/app/page.tsx",
+      "bytes": 13568,
+      "sha256": "6498fd9cc442e58c6b7b1f05a439241d796f667f9cbf7203a49a0da6ce368815"
+    },
+    {
+      "path": "apps/web/src/components/AnalysisSummary.test.tsx",
+      "bytes": 6836,
+      "sha256": "b1b02cba27e6a6500b92dd03a30014e80473cb17d1246111aa79f05363d3d720"
+    },
+    {
+      "path": "apps/web/src/components/AnalysisSummary.tsx",
+      "bytes": 7274,
+      "sha256": "2f023f3cc904eaeb294217d159d9956adc2a4bf4d9abe8c404e4ec8f58937f53"
+    },
+    {
+      "path": "apps/web/src/components/AuthStatus.test.tsx",
+      "bytes": 5919,
+      "sha256": "e9f60c7fbc0af1461e011c100dfd25f29302996b3bea02ebd62f5ae827ebc40e"
+    },
+    {
+      "path": "apps/web/src/components/AuthStatus.tsx",
+      "bytes": 7225,
+      "sha256": "a65007e617f1dc8bd3daea94c06db874fa90f559cd2e9ed5b96c40ad26b407f9"
+    },
+    {
+      "path": "apps/web/src/components/BookmakerLinesSheet.test.tsx",
+      "bytes": 2918,
+      "sha256": "91195292081822a08f480962af48e8033b844c1333136f44f724a4237dbd5a77"
+    },
+    {
+      "path": "apps/web/src/components/BookmakerLinesSheet.tsx",
+      "bytes": 3874,
+      "sha256": "2a51fe5c67ec1ce20a756c771323437fd664935102e007e9f3635beb88308b3d"
+    },
+    {
+      "path": "apps/web/src/components/ConnectionIndicator.test.tsx",
+      "bytes": 1888,
+      "sha256": "b82b3ac5a516a6ec343b9d5442515e54d0f5234b8e3c76c6680545c83266af1a"
+    },
+    {
+      "path": "apps/web/src/components/ConnectionIndicator.tsx",
+      "bytes": 1380,
+      "sha256": "622ab1d8aa50fca3940fdf69b33664b21a9754fab6a8c402d0c709e8a66e8177"
+    },
+    {
+      "path": "apps/web/src/components/HitRateSummary.test.tsx",
+      "bytes": 1475,
+      "sha256": "361ebcb8db70fa0e8367f0c0cc027f97926123646d3a209295d03a1ddd1cd1c4"
+    },
+    {
+      "path": "apps/web/src/components/HitRateSummary.tsx",
+      "bytes": 1081,
+      "sha256": "97c406e2b097ead3890b5b32a0dddfc7d57b518de171d9a56ba4413aab3c2aed"
+    },
+    {
+      "path": "apps/web/src/components/MarketConsensusSummary.test.tsx",
+      "bytes": 1321,
+      "sha256": "5ad9762c5f9d0caf1496402ec9c563495b52b87031ddc642176718dbb3929ad6"
+    },
+    {
+      "path": "apps/web/src/components/MarketConsensusSummary.tsx",
+      "bytes": 1192,
+      "sha256": "67219b42fa961a36042b9e775084e736ec87a8e921e70c3b1d1f73bcb4b90849"
+    },
+    {
+      "path": "apps/web/src/components/ObservedMovement.test.tsx",
+      "bytes": 3984,
+      "sha256": "5a5e1595561c41a67371093c62180bbe6084c290f39d616107eda79106c8daee"
+    },
+    {
+      "path": "apps/web/src/components/ObservedMovement.tsx",
+      "bytes": 3413,
+      "sha256": "5fd740f1e26bce9eab12437dff5e933bc8d3ad4d61d1fae2270371c14a96693a"
+    },
+    {
+      "path": "apps/web/src/components/PlayerPropsCard.test.tsx",
+      "bytes": 8341,
+      "sha256": "63613a68c97d95eb91c55c9185113dc2d79784e8de56e2ca566fddc88052b1a8"
+    },
+    {
+      "path": "apps/web/src/components/PlayerPropsCard.tsx",
+      "bytes": 10636,
+      "sha256": "08d6229c82b92d3cb998a9c0a3e01a7369435c675195dcb1a12595372177f96d"
+    },
+    {
+      "path": "apps/web/src/components/ResultFreshness.test.tsx",
+      "bytes": 2973,
+      "sha256": "918000f4458179622ee59fd72ba6b3081088173bf3cdfd3b05b6513fcc131bd2"
+    },
+    {
+      "path": "apps/web/src/components/ResultFreshness.tsx",
+      "bytes": 2209,
+      "sha256": "da8ff6b382216dda3b90f6381ee4f8c6fde3ff7160d455f066c54553937f0b3c"
+    },
+    {
+      "path": "apps/web/src/components/SlateBrowser.test.tsx",
+      "bytes": 27727,
+      "sha256": "f6bf702a04dda374366eab49cba50657954234fb1a07c69c9d514b2b0de22a25"
+    },
+    {
+      "path": "apps/web/src/components/SlateBrowser.tsx",
+      "bytes": 30156,
+      "sha256": "12baf93fdcba14e9488cc197ed3d41ffc451aca958efbab17aaacaf6aa9cd016"
+    },
+    {
+      "path": "apps/web/src/instrumentation.ts",
+      "bytes": 602,
+      "sha256": "93f9192d248cfef05f90cd26d6b18ec0ebf7b1fd3fe29b9394770d326dec0954"
+    },
+    {
+      "path": "apps/web/src/lib/accountDeletion.test.ts",
+      "bytes": 2927,
+      "sha256": "c26409ce3b3bd3da83d269edc919798246c65b5ed53b95c99f760a57addd7074"
+    },
+    {
+      "path": "apps/web/src/lib/accountDeletion.ts",
+      "bytes": 2614,
+      "sha256": "69a21c5eb4b428a2b1bdf02daa9dd64fbacee193083a18783f77e830d38a4831"
+    },
+    {
+      "path": "apps/web/src/lib/analysisPresentation.ts",
+      "bytes": 202,
+      "sha256": "33bc1b25f111cfd72e4cf752f98f8e8457a29945b61cbc766290f534776e8282"
+    },
+    {
+      "path": "apps/web/src/lib/apiAuth.server.test.ts",
+      "bytes": 4747,
+      "sha256": "f1e0de011b6f334d54dd59a4da1a3d15131281d6b6ece74c998ae3870416b3f6"
+    },
+    {
+      "path": "apps/web/src/lib/apiAuth.ts",
+      "bytes": 5346,
+      "sha256": "75392e53e383fdf5d14a7459e6d966ab7cbf3de7278913b9ff24d4e652033d0b"
+    },
+    {
+      "path": "apps/web/src/lib/authHeaders.ts",
+      "bytes": 472,
+      "sha256": "aa90e336718a8dbd70ed73fd2e212001e1a4db7855b5d82ac99f31d3bf0eafdc"
+    },
+    {
+      "path": "apps/web/src/lib/config.client.ts",
+      "bytes": 4201,
+      "sha256": "12473af75fbb636e77dd699dee70f4af381080039ee729a9edb953338cb59d81"
+    },
+    {
+      "path": "apps/web/src/lib/config.server.ts",
+      "bytes": 14178,
+      "sha256": "45a9246078ecbf7f514da493ea1aa2946ded00dc3bd1ec7de6ecb28d9d0d9458"
+    },
+    {
+      "path": "apps/web/src/lib/configBoundary.server.test.ts",
+      "bytes": 15422,
+      "sha256": "135541a5bccec9aee9f3787826da207483df3ccd4c9df8fdf4ee6b56a10c7aed"
+    },
+    {
+      "path": "apps/web/src/lib/configConsumers.server.test.ts",
+      "bytes": 12398,
+      "sha256": "534f432872085e18763b2b8ea54bd827e77ec36740f8b2be08bad09f6e21881d"
+    },
+    {
+      "path": "apps/web/src/lib/creatorSubmissionsRepo.ts",
+      "bytes": 4645,
+      "sha256": "b745d3995482c06f24f558b8eae3bd5addd3d0333ad4c016cb7b5d5d00aaa75a"
+    },
+    {
+      "path": "apps/web/src/lib/cronAuth.test.ts",
+      "bytes": 803,
+      "sha256": "4ca7909a3a22fb7c661a52e3e52e0ec9b6531eb45577fda13cf46d67c7df9ddc"
+    },
+    {
+      "path": "apps/web/src/lib/cronAuth.ts",
+      "bytes": 393,
+      "sha256": "bdb51b4c577fa5121f27e25c7f0539f4db754aebf7177fcd25f9a19f6b84bfbd"
+    },
+    {
+      "path": "apps/web/src/lib/db.ts",
+      "bytes": 789,
+      "sha256": "1c71c93a067274010b459460b3e609f5b01c01006f84c0a30d815aed5d9ed6f3"
+    },
+    {
+      "path": "apps/web/src/lib/dbReadiness.test.ts",
+      "bytes": 3991,
+      "sha256": "a3b67fc28da76ad7aa761d995858cc7720c02aad5b3a37b895a92f7d3591d16b"
+    },
+    {
+      "path": "apps/web/src/lib/dbReadinessRepo.server.test.ts",
+      "bytes": 3265,
+      "sha256": "254c4215cc333e0c5bd4bf9c8cd727f31da4852e6924025b8f3e9e4a9aa153dc"
+    },
+    {
+      "path": "apps/web/src/lib/dbReadinessRepo.ts",
+      "bytes": 1528,
+      "sha256": "f2a9dae5fecd8068e87c79cf522b6773f3806065b27fb2a64a7bb79ccea4a566"
+    },
+    {
+      "path": "apps/web/src/lib/dbReadinessRoute.server.test.ts",
+      "bytes": 5318,
+      "sha256": "27298ff80568d212d62c5c0785620cc8ba89ed96877415d21a7fdf96428b0605"
+    },
+    {
+      "path": "apps/web/src/lib/discoveredProps.test.ts",
+      "bytes": 10898,
+      "sha256": "cf6dfaf05f1822771dfc061bfe4efbb8d9c64f8a37bd4016d1cffa5f194b51bf"
+    },
+    {
+      "path": "apps/web/src/lib/discoveredProps.ts",
+      "bytes": 6621,
+      "sha256": "e8f64131265a3fcfed91e5a6e6b2863ce704fdfc2662b680a6b846a78bf808d3"
+    },
+    {
+      "path": "apps/web/src/lib/firebaseAdmin.ts",
+      "bytes": 1551,
+      "sha256": "8dc5b337289fe19a2c5e76d7e9145a3beb0657015a438e5050dc187fd5a01afd"
+    },
+    {
+      "path": "apps/web/src/lib/firebaseClient.test.ts",
+      "bytes": 5128,
+      "sha256": "bfe1413db2ffda9dd47975eb336112f2be06c9078f730a27c46f83a0e29a1427"
+    },
+    {
+      "path": "apps/web/src/lib/firebaseClient.ts",
+      "bytes": 2263,
+      "sha256": "8fe40119458f8c26291f854f836d994d2cde8c54bdcc0b6f8290e150f72baaf2"
+    },
+    {
+      "path": "apps/web/src/lib/historicalOddsQuery.test.ts",
+      "bytes": 5036,
+      "sha256": "0f90d840c22f4eb1b26f9b49c532801f75b1024abe72b50e7ed602e0045ad2cb"
+    },
+    {
+      "path": "apps/web/src/lib/historicalOddsQuery.ts",
+      "bytes": 5163,
+      "sha256": "9dc4cf6368ec1ba6f8d4cae1762f35ef6f73ec04af93b30c995ff5a4b1fcd32e"
+    },
+    {
+      "path": "apps/web/src/lib/historicalOddsQueryRepo.server.test.ts",
+      "bytes": 4031,
+      "sha256": "c1efab9f72299193da5bed03bac0c7a78da9644492dc1001a61f9994c271a009"
+    },
+    {
+      "path": "apps/web/src/lib/historicalOddsQueryRepo.ts",
+      "bytes": 3495,
+      "sha256": "6cc3ce1e7e6d8d0ad77a8affbbd0f0b6ee3f0056ca11294815346b6d17c8b2ac"
+    },
+    {
+      "path": "apps/web/src/lib/livePropCacheRepo.server.test.ts",
+      "bytes": 10174,
+      "sha256": "cbc1b6b270b5668988cde47509902a0de5f3cc8c35b7ff4fcae1c50439d96099"
+    },
+    {
+      "path": "apps/web/src/lib/livePropCacheRepo.ts",
+      "bytes": 9177,
+      "sha256": "21678b79f3943fb8fe0d748fedd9ed01f4e0fa956ec32359a7a1fe6c20af411e"
+    },
+    {
+      "path": "apps/web/src/lib/livePropCacheRepo.wiring.server.test.ts",
+      "bytes": 3478,
+      "sha256": "f203318c677f9cb5121ce678b25c798fd9e23fc2f65253d8caecc86f0c67003a"
+    },
+    {
+      "path": "apps/web/src/lib/liveStream.test.ts",
+      "bytes": 8903,
+      "sha256": "b31379c93bc20a51164d2fdfe9419cb13cbf7bad3b8f16441ccfd09e9aba608c"
+    },
+    {
+      "path": "apps/web/src/lib/liveStream.ts",
+      "bytes": 5687,
+      "sha256": "778a59accfdbe0c5531c9e3c075d1bf36d0f3d23e176d33d4c895d4e86c34d3b"
+    },
+    {
+      "path": "apps/web/src/lib/liveStreamAttribution.server.test.ts",
+      "bytes": 8659,
+      "sha256": "32b92f10555c95361fc5b4009441b4f3aeb8d7b01af9500fc5cc3d188efb2cd7"
+    },
+    {
+      "path": "apps/web/src/lib/mockCoverage.ts",
+      "bytes": 470,
+      "sha256": "423fac4f4f57253b76dfd10458fd6f5e9834d500d2e5f865730be83f831512b0"
+    },
+    {
+      "path": "apps/web/src/lib/nflStadiums.test.ts",
+      "bytes": 3062,
+      "sha256": "8d7f533718e87d7c6379a78e4f68754690c54ee992bd98452cd149408af05f83"
+    },
+    {
+      "path": "apps/web/src/lib/nflStadiums.ts",
+      "bytes": 5939,
+      "sha256": "46f43f57c5f97fbe1bc5d33c9a40b8a41dfa39806134660225385c45daee06c5"
+    },
+    {
+      "path": "apps/web/src/lib/nflverseClient.ts",
+      "bytes": 3287,
+      "sha256": "d3fd1e5e9973598a29900efc3d9c69ab2889507a7fb1cbb1b7946ae960ad714b"
+    },
+    {
+      "path": "apps/web/src/lib/nflverseRosterSync.test.ts",
+      "bytes": 3730,
+      "sha256": "3b8d517838b0b0dedb49094949c9947f98fbbfeba11f4c2eab2d6c0f9dacfb92"
+    },
+    {
+      "path": "apps/web/src/lib/nflverseRosterSync.ts",
+      "bytes": 2748,
+      "sha256": "0b592544282ba7a1478469c7e82235168c4e58d14a403a81912c6f940c24904c"
+    },
+    {
+      "path": "apps/web/src/lib/oddsApi.server.test.ts",
+      "bytes": 14169,
+      "sha256": "87ed048139c84cad685b42bf39edb75ec855ea048afa3710881455612420e7af"
+    },
+    {
+      "path": "apps/web/src/lib/oddsApi.ts",
+      "bytes": 11313,
+      "sha256": "ed42f04aaee5d5b03ef36e3dcd311110247c4108f4cf1e55ae15889e0c6d1bdb"
+    },
+    {
+      "path": "apps/web/src/lib/oddsApiTelemetry.server.test.ts",
+      "bytes": 5677,
+      "sha256": "83594f634bd028cb91785ad49b73d85951c81c4d9217743c146ae12e99004972"
+    },
+    {
+      "path": "apps/web/src/lib/oddsApiTelemetryRepo.server.test.ts",
+      "bytes": 2670,
+      "sha256": "af09aedfee6de96fed91e7b36246fff0066b9c42a4b9ee73016f80b4b04d1ed5"
+    },
+    {
+      "path": "apps/web/src/lib/oddsApiTelemetryRepo.ts",
+      "bytes": 3724,
+      "sha256": "f4637ca2e58be02fffc9100e5e5c43a3ce712e959ba53add0e1ec834e1abc5da"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCacheInstrumentation.server.test.ts",
+      "bytes": 1487,
+      "sha256": "4233009e816ebc3a7c5d64c62db292bbfb52e9042ef70da0cb4468b8d2e45d09"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCacheRepo.server.test.ts",
+      "bytes": 12620,
+      "sha256": "d76eda146fa8a526c31533d7c043910a9a6660c84b733d7ff827357c0e6c070c"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCacheRepo.ts",
+      "bytes": 9368,
+      "sha256": "b84611b0dca720bb1f336443c1c95ab5582afbf45ec7275a2d29a23c1b56973b"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCacheStartup.server.test.ts",
+      "bytes": 4084,
+      "sha256": "90e1d43b30dea15ac2c202d9f22616d57e0ce4ffe85c1a6ff9e24b93e695464c"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCacheStartup.ts",
+      "bytes": 3578,
+      "sha256": "97d851b4dc5e4fca9beb698a997c2ab4707c578c36a63c5777210ab0d5e9b33f"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectionPolicy.test.ts",
+      "bytes": 8227,
+      "sha256": "15f6d1ab50d56754d8b958fb85c0a50cb8fd69d897c25d0ed58f655158bd45e0"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectionPolicy.ts",
+      "bytes": 8073,
+      "sha256": "59f329824a10cd0a77eadceb111ebb948b793ca203f0ccef65984dbfa20ab16b"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectionRepo.server.test.ts",
+      "bytes": 10564,
+      "sha256": "10a9c73186f98054be0e53d11ca6bc09d88e529a3efed560d8ed62f8fad4a38c"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectionRepo.ts",
+      "bytes": 21456,
+      "sha256": "f23fcb6877c8b4ca34cc68fee8dc09c9780308f0603f95e45cd4706048e32bb2"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollector.server.test.ts",
+      "bytes": 13807,
+      "sha256": "1773bc480d656c46004b4451e3b9dac935750293397ef436fa26d9bae1f62937"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollector.ts",
+      "bytes": 15217,
+      "sha256": "c3deb4e50b2493f7a07fb78a54709792a4e8963239c95812010b7e97518e75ff"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectorHealth.test.ts",
+      "bytes": 5121,
+      "sha256": "e8d9237b3d9ec6c16c228247890f82b7678c6542663c2915038235641ff0f678"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectorHealth.ts",
+      "bytes": 5926,
+      "sha256": "ba0abede4383a6e6091d3b1da8b77acf4285d2fd5777d9c825f61a04c176e6f4"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectorHealthRepo.server.test.ts",
+      "bytes": 3826,
+      "sha256": "712080c9b853511c945698609a99c107fa08a65b0c1c10f1aa8e640c4d0e5c2d"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectorHealthRepo.ts",
+      "bytes": 6879,
+      "sha256": "9e9a3c841825f75a3056d751afbea9fb9a32db1e2dbddfdd969c08e5996c1429"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectorHealthRoute.server.test.ts",
+      "bytes": 8654,
+      "sha256": "b4d5648974301538e941f7474622f5734522ff98431f037d24b8dddef9f16b16"
+    },
+    {
+      "path": "apps/web/src/lib/oddsCollectorRoute.server.test.ts",
+      "bytes": 3536,
+      "sha256": "bbcb8448d81d34fe520ba6230352c187ba5be14fc446c222243df848eed33baf"
+    },
+    {
+      "path": "apps/web/src/lib/oddsConfiguration.server.test.ts",
+      "bytes": 3497,
+      "sha256": "32d3fe156f0aa53a6624778545e0b993829fd31dec140cbab8c853a9b584144a"
+    },
+    {
+      "path": "apps/web/src/lib/oddsDataSource.test.ts",
+      "bytes": 414,
+      "sha256": "e177e4e2e77db5d28e3f3a1a2d1282ab792151aa86ad2bd96eb014245e112213"
+    },
+    {
+      "path": "apps/web/src/lib/oddsDataSource.ts",
+      "bytes": 296,
+      "sha256": "54c0fc1e06e4396f87f4939ab122e89a2969e11924cd3830c642ef7e479b945d"
+    },
+    {
+      "path": "apps/web/src/lib/oddsFixtures.test.ts",
+      "bytes": 3281,
+      "sha256": "c4f12bb9e812312cc7c90f87504e7743cc73e09232b0ddc7d1fc7f7b795eb043"
+    },
+    {
+      "path": "apps/web/src/lib/oddsFixtures.ts",
+      "bytes": 7097,
+      "sha256": "6b38165801efaf3a18579e37399ff04a1acd0a9fb02bd0debfae49a4d2704751"
+    },
+    {
+      "path": "apps/web/src/lib/oddsObservation.ts",
+      "bytes": 1658,
+      "sha256": "ae3cf17f2f938092e0b2c3f13d1ece56ccb55b88f2085992a4b1f14c6e536fae"
+    },
+    {
+      "path": "apps/web/src/lib/oddsProjection.server.test.ts",
+      "bytes": 2776,
+      "sha256": "35f1e5e431c1c3db1cbfab844eeec1559762ebde9b8b110bc945c4b0a6f74351"
+    },
+    {
+      "path": "apps/web/src/lib/oddsProjection.ts",
+      "bytes": 2423,
+      "sha256": "0e9551b8a234016f821ed4be6fddee88559bc1d1559b46be15d5304f8e13689e"
+    },
+    {
+      "path": "apps/web/src/lib/oddsProvenance.test.ts",
+      "bytes": 1543,
+      "sha256": "2d6ba57914a70025e39781231079f0c755e12a31b3ab6c39e64f5d62ad973a2a"
+    },
+    {
+      "path": "apps/web/src/lib/oddsProvenance.ts",
+      "bytes": 1301,
+      "sha256": "e558272b576241a4c1aa9cbbfd3f15bc78657b3f7c627ac9c66f8a97f166a16c"
+    },
+    {
+      "path": "apps/web/src/lib/oddsRequestInputs.ts",
+      "bytes": 1057,
+      "sha256": "3990d6f5e67053088bd8ebbc81b93c98e4608dd4f357499b84c2fcb4ee9f5eb3"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSnapshot.test.ts",
+      "bytes": 5573,
+      "sha256": "09a196a413cae810edd089f2500730816a16c4cbb3b18e25890e9987ba4c509b"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSnapshot.ts",
+      "bytes": 6028,
+      "sha256": "fc456307c12eed5c9b8fd9b41c8be9823034661f4921131ae443bdbf8a22e0f4"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSnapshotRepo.server.test.ts",
+      "bytes": 5643,
+      "sha256": "a9485062ddf5728c2dc3e6735e578e54a9b3bc00a09fcfe193e9c0082cef7dc9"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSnapshotRepo.ts",
+      "bytes": 8881,
+      "sha256": "6a1258e6cb8af7f4a07db832846c772d656aea87393915b43e1743bc84b14c9e"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSubject.server.test.ts",
+      "bytes": 4134,
+      "sha256": "c4224904bc1a1ca97d571ed8cec1c7fe9929f65b476e7ea612550d18ac6e4d91"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSubject.ts",
+      "bytes": 5196,
+      "sha256": "986a675f9d4938c6044f9877fed8091f68c6c8b434a726454f2ece5702903771"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSubjectHealth.server.test.ts",
+      "bytes": 1535,
+      "sha256": "a858a6373361092759df8e7a032d3c723ac5133929d1186058d1a0a161ce6897"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSubjectHealth.ts",
+      "bytes": 1660,
+      "sha256": "03f2c28553b849d3f248b2aba39059dbcdddbd425c466e299cfeb2c2cef6c93d"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSubjectReport.ts",
+      "bytes": 363,
+      "sha256": "9b8522b61b201699c84ebe175f33e232148306034e203354648684b7e5a37d1d"
+    },
+    {
+      "path": "apps/web/src/lib/oddsSubjectReportRoute.server.test.ts",
+      "bytes": 2574,
+      "sha256": "e05426476c55a9d89d9d0cdb08d79096d59e9d76c98322f6e6009e01c3e5e56a"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsBoundary.server.test.ts",
+      "bytes": 12610,
+      "sha256": "5198208d9ef75ac27ac89246836f5b0ebc199695ffa87151b899c692c3376995"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsBoundary.ts",
+      "bytes": 8476,
+      "sha256": "bd8d0dc3fbbe7e801f3d3d8e5987be8bebb3f0d8f35e2dff903f8fe334141baf"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsCache.server.test.ts",
+      "bytes": 4433,
+      "sha256": "1a3e5b33ce2a86fc27b4de7e4ef1f8fd3e54a3b3060546c824c9f881ae27e863"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsConfiguration.server.test.ts",
+      "bytes": 3037,
+      "sha256": "aed18f4fc0e3411da094888cf08bd590b3eb33b23d360e32c48d315193d6391b"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsMode.server.test.ts",
+      "bytes": 8082,
+      "sha256": "8b160a0cbdeb7f9c24adf875bd125eeac97e4b6b0b6c69689c2d48d0b9c8c768"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsMode.ts",
+      "bytes": 1506,
+      "sha256": "e99bd99af05945f23851ec3f21bcea87f302a832134cc5b641c4e44df80488a7"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsRollout.server.test.ts",
+      "bytes": 16284,
+      "sha256": "beeb8fcda9f93a5f482a1aee82e03aed104c7ad2616728b00eaf90c28efd17fc"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsStartup.server.test.ts",
+      "bytes": 1763,
+      "sha256": "50550973a985621da0f89614eaf80cfd5dc1e48751155a920599350caf480c67"
+    },
+    {
+      "path": "apps/web/src/lib/paidOddsStartup.ts",
+      "bytes": 1917,
+      "sha256": "66f2d455001c283ba9cfd8f7402eb092f815c077e7cb0a151856f99e12d1ff42"
+    },
+    {
+      "path": "apps/web/src/lib/parseBearerToken.test.ts",
+      "bytes": 858,
+      "sha256": "5f868f1edaf64e3b29b52736cf2611a4036fd3f2b4237bb5cca6cc0293f2eb29"
+    },
+    {
+      "path": "apps/web/src/lib/parseBearerToken.ts",
+      "bytes": 566,
+      "sha256": "b36d240292c2fbaabfab8a38e41b2e9e7ec4c403721ab610db06d12f8bc6d55e"
+    },
+    {
+      "path": "apps/web/src/lib/pickEm.test.ts",
+      "bytes": 1221,
+      "sha256": "0ef1dd858ec5b33a33005b338c200fcb58b8926d32dc75d506915acb54f90633"
+    },
+    {
+      "path": "apps/web/src/lib/pickEm.ts",
+      "bytes": 975,
+      "sha256": "083fa7573a68038fa41014626c5818bec07c809edc11f05336b98c847cff90df"
+    },
+    {
+      "path": "apps/web/src/lib/playerCrosswalk.test.ts",
+      "bytes": 3484,
+      "sha256": "efbb1d5760b303b0e00a68937c310f083168b42b1aa0baddb372a013e0d51322"
+    },
+    {
+      "path": "apps/web/src/lib/playerCrosswalk.ts",
+      "bytes": 1598,
+      "sha256": "0f8f4ac2ec74856b87deb1bdb4d9b7d3e190394bcccc5b6cf76cd8a0a15931bd"
+    },
+    {
+      "path": "apps/web/src/lib/playerCrosswalkRepo.server.test.ts",
+      "bytes": 4482,
+      "sha256": "5d563e5f9bfc5fbbb88fb4091a83de52a827e5bc9cc41e9294a304c699243b20"
+    },
+    {
+      "path": "apps/web/src/lib/playerCrosswalkRepo.ts",
+      "bytes": 1472,
+      "sha256": "afeefb1b5cefe2e05095c2b441aaca1453088a7ff5fa2dd9ca46c6d98dd52603"
+    },
+    {
+      "path": "apps/web/src/lib/playerIdentityMatcher.test.ts",
+      "bytes": 4942,
+      "sha256": "c7a45d1c266a3f35b2ceca30ed2ea1191336153b731b39d6251552b94ae9ed2e"
+    },
+    {
+      "path": "apps/web/src/lib/playerIdentityMatcher.ts",
+      "bytes": 4865,
+      "sha256": "d026520c0672627c6711cde217d5ff261df9410eba11384ed90545c311afeee5"
+    },
+    {
+      "path": "apps/web/src/lib/playerPropMarkets.test.ts",
+      "bytes": 1607,
+      "sha256": "1d1e1fe7323e21e19bb00e8820c3e392b44e8898cb8e30f0dc0d14e33fed2cae"
+    },
+    {
+      "path": "apps/web/src/lib/playerPropMarkets.ts",
+      "bytes": 4751,
+      "sha256": "d4d9eec96a64d4fbecd25d1d48f7eb7686d7e12cf4c0f18c1cad249be93e3a0f"
+    },
+    {
+      "path": "apps/web/src/lib/playerRosterRepo.ts",
+      "bytes": 4110,
+      "sha256": "882ea51a7b782fc0cb636edf5c4af9871c193a218682d50c7340e69679007973"
+    },
+    {
+      "path": "apps/web/src/lib/playerStatsRepo.ts",
+      "bytes": 3888,
+      "sha256": "35e545dd35a16b86e17bb73b4a997a10468c574d6032961a7d0b423998010670"
+    },
+    {
+      "path": "apps/web/src/lib/playerStatsSync.test.ts",
+      "bytes": 12550,
+      "sha256": "af84b6cc451eb74bdf08db9c0adefb5bf93360701947dc427e8353363747b445"
+    },
+    {
+      "path": "apps/web/src/lib/playerStatsSync.ts",
+      "bytes": 11987,
+      "sha256": "548824311806559067055e8ac9d72925f3289e7acd02d53447d4103cebfbfce1"
+    },
+    {
+      "path": "apps/web/src/lib/providerQuota.server.test.ts",
+      "bytes": 6490,
+      "sha256": "f260226123bf46f31e43faab98c32d58d2a9e9e555e4053e25f5935084642c15"
+    },
+    {
+      "path": "apps/web/src/lib/providerQuota.ts",
+      "bytes": 2128,
+      "sha256": "eca3e984a528fba80c11c31e09e5b9c97b0f45049e825e41c1bf22261a4b5665"
+    },
+    {
+      "path": "apps/web/src/lib/quotaCachePaths.server.test.ts",
+      "bytes": 5744,
+      "sha256": "50983171f1dcead5009003b83e9f6b6ff527458fe8373e943d5a8ca1cf953deb"
+    },
+    {
+      "path": "apps/web/src/lib/sharedOddsRepo.server.test.ts",
+      "bytes": 10686,
+      "sha256": "0c72d5c500d9cf2d992bafc599a2a61f8a5596abaf4da17acf856258223e1628"
+    },
+    {
+      "path": "apps/web/src/lib/sharedOddsRepo.ts",
+      "bytes": 5964,
+      "sha256": "65b7b66fe8ca77bbc4c1c5b02106fed0e8efc7d3e56200e38d11d0760771f78d"
+    },
+    {
+      "path": "apps/web/src/lib/slateFixtureRoutes.server.test.ts",
+      "bytes": 6440,
+      "sha256": "dbe14e1a33bed4b4d96d1865a115f25e68ded6eaed9f42836c0d888ea93d676b"
+    },
+    {
+      "path": "apps/web/src/lib/streamConfig.test.ts",
+      "bytes": 656,
+      "sha256": "e661fcb3c6f741e3f1cda1cff182af1507a31c733ef76afad023b2992f1e32ba"
+    },
+    {
+      "path": "apps/web/src/lib/streamConfig.ts",
+      "bytes": 1053,
+      "sha256": "30f14575a2e11218ef2f17963eb5b2ee6ed42cab59dea299e3a14b7ac03fa7d3"
+    },
+    {
+      "path": "apps/web/src/lib/streamRoute.server.test.ts",
+      "bytes": 16005,
+      "sha256": "fd4cc1081e778a7fead706ac5f0694d07ee28d5256b30911d6d030155a91592a"
+    },
+    {
+      "path": "apps/web/src/lib/watchPropId.test.ts",
+      "bytes": 1496,
+      "sha256": "d66db83d7b119b58fe5667a7323b7857fc4b8860363bd77af41315e632035870"
+    },
+    {
+      "path": "apps/web/src/lib/watchPropId.ts",
+      "bytes": 684,
+      "sha256": "7f49ccd5b6a3e61db8b5e40ce2eee6dd44795fd2d7e1361481fd02548f778d5f"
+    },
+    {
+      "path": "apps/web/src/lib/weather.ts",
+      "bytes": 2199,
+      "sha256": "eaf295fa9b794c1c7dea1f23b0c30d738c14bbc0c8b51e76e2e4fb2beb74590e"
+    },
+    {
+      "path": "apps/web/src/store/StoreBootstrap.tsx",
+      "bytes": 353,
+      "sha256": "3634e4a0bed0117c3c61b0c8d806b7235700a0e2ed7bd1d47759b9342adb4ed0"
+    },
+    {
+      "path": "apps/web/src/store/hooks.ts",
+      "bytes": 3838,
+      "sha256": "d479156624570a735d5324d4104dd50207d3a7d956646119172231af706781e2"
+    },
+    {
+      "path": "apps/web/src/store/index.ts",
+      "bytes": 1504,
+      "sha256": "5e56564b1f493327d5aaf4cb34c8283dc917ab906f89397d82c159601e654583"
+    },
+    {
+      "path": "apps/web/src/store/mockData.ts",
+      "bytes": 1768,
+      "sha256": "88513633e4c96005f50e76b7c8407fadd155a2fa22eb14d918adf766175dcfec"
+    },
+    {
+      "path": "apps/web/src/store/slices/authSlice.test.ts",
+      "bytes": 4041,
+      "sha256": "deb57857f717341228aaed6aace367ed7ab78e433e4ea32e608c0ef167e93f70"
+    },
+    {
+      "path": "apps/web/src/store/slices/authSlice.ts",
+      "bytes": 3819,
+      "sha256": "c0b2eae39e9ef78fdfdccea976e4edc7bbb95b78c035105983fceadf850a6cba"
+    },
+    {
+      "path": "apps/web/src/store/slices/connectionSlice.ts",
+      "bytes": 490,
+      "sha256": "5063590de4f44f63370057a9874800eeb8cc177b0de4b8c1df72c331eb1e43f7"
+    },
+    {
+      "path": "apps/web/src/store/slices/goalSlice.ts",
+      "bytes": 361,
+      "sha256": "8b677fa92ec31a45c7e9eefd72128e1f192d067bb2091c29510dc2112451a620"
+    },
+    {
+      "path": "apps/web/src/store/slices/matchupSlice.test.ts",
+      "bytes": 6494,
+      "sha256": "882e0b40c4351fc2b6d3a1529341b14035af1d04dc1fbdcb19f43967b361c1a3"
+    },
+    {
+      "path": "apps/web/src/store/slices/matchupSlice.ts",
+      "bytes": 5793,
+      "sha256": "ad3c6e0ea354c5d07bd9bb1b68a80688cfeec93e82d4446174b41f7376e7a721"
+    },
+    {
+      "path": "apps/web/src/store/slices/watchlistSlice.ts",
+      "bytes": 455,
+      "sha256": "9425ccee045348e53328daa3d471eea627d86e58868fb6319c77c32e2e7e9fb9"
+    },
+    {
+      "path": "apps/web/src/store/types.ts",
+      "bytes": 398,
+      "sha256": "d69600dfcef9cf0d8fa30cc61373de2a426d1f4cbdb487d37493a4fffa6eb0d9"
+    },
+    {
+      "path": "apps/web/src/store/useInitAuth.test.ts",
+      "bytes": 3452,
+      "sha256": "decb975fb32ead3e8cc34fd430fa307ceb2c2364181dbfa170433f778e1eff4b"
+    },
+    {
+      "path": "apps/web/src/store/useInitAuth.ts",
+      "bytes": 7538,
+      "sha256": "6a23e703a6c2703b5652cbde1d4e776e2c2a1bc23491e5d0d9cd734a28fb133c"
+    },
+    {
+      "path": "apps/web/src/store/useLiveOddsStream.test.ts",
+      "bytes": 31206,
+      "sha256": "b9c7688ccb58d5906db11e2300d6022ea364674dc75da80da302cc08a23dfb68"
+    },
+    {
+      "path": "apps/web/src/store/useLiveOddsStream.ts",
+      "bytes": 9394,
+      "sha256": "dc73227750865a254deca614ebc4b31d736d0c9190925c559321951f0319a4cb"
+    },
+    {
+      "path": "apps/web/src/store/useSignOut.ts",
+      "bytes": 1140,
+      "sha256": "d3bf94982fb8ea408c2b5a3fb8ad710517adabc45df1fbdb160ad77bde38d532"
+    },
+    {
+      "path": "apps/web/src/store/watchlistToggle.test.ts",
+      "bytes": 3697,
+      "sha256": "f1eaa2003d41003cd75a5239c54f40b61b8f577649cdab7d56ba0193abdc4525"
+    },
+    {
+      "path": "apps/web/src/store/watchlistToggle.ts",
+      "bytes": 2040,
+      "sha256": "b6fa6dbc8ebe08961ba3c3c9bb5724dab5731a41fc326ffe685b852688d17010"
+    },
+    {
+      "path": "apps/web/src/types/index.ts",
+      "bytes": 3649,
+      "sha256": "9123cd2c541c1c7214de6738108e3218394a9352297cd5c97c2f2484f0cd7b40"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 658296,
+      "sha256": "bebc79c115adf61154c3ac2666a4799aa0e9870af19514c9dc20fa55ffafe39d"
+    },
+    {
+      "path": "package.json",
+      "bytes": 6261,
+      "sha256": "727d37e6c9138aa433f3fe175d9e58d90045b40da90ae7e356d33fa9affa5dbc"
+    },
+    {
+      "path": "packages/db/migrations/0001_pre_41_baseline.sql",
+      "bytes": 8329,
+      "sha256": "a01c8ab5d91939d731c71571ede83bfc4e6123ef1f61b8a0918f4f951f306c98"
+    },
+    {
+      "path": "packages/db/migrations/0002_market_observation_history.sql",
+      "bytes": 8436,
+      "sha256": "df35a458b5d6e3f26cbbdd84d8cfa65244e865dd6963b6f0e1f8f5f0e8dd7297"
+    },
+    {
+      "path": "packages/db/migrations/0003_predictive_evidence.sql",
+      "bytes": 122822,
+      "sha256": "ec72796bc69169e8a8a487c2dfd2240c86a4dc94c4ab74b29e4c05c83df9e695"
+    },
+    {
+      "path": "packages/db/migrations/0004_creator_corpus_projection.sql",
+      "bytes": 12709,
+      "sha256": "85445821073d62a152a029534b207487ea58a6524d66597fd3eb63ad7f62bdba"
+    },
+    {
+      "path": "packages/db/migrations/0005_predictive_source_claims.sql",
+      "bytes": 20650,
+      "sha256": "60db0e74c1f805cfbad704d79aa156edba78488769ea42149e8edaab747dd06a"
+    },
+    {
+      "path": "packages/db/migrations/0006_predictive_source_bindings.sql",
+      "bytes": 49822,
+      "sha256": "78da7c46a551628766af6045ba11bbf41647a6a8e937b92f43a4efeaacfc6d19"
+    },
+    {
+      "path": "packages/db/migrations/0007_predictive_unavailable_bindings.sql",
+      "bytes": 30714,
+      "sha256": "fc10fe50cb8913c2c755db8ff15c0aa3d40e49b5a92d2471fff86c89c4409679"
+    },
+    {
+      "path": "packages/db/migrations/0008_predictive_source_witnesses.sql",
+      "bytes": 12402,
+      "sha256": "ea824b2f2b943feafc576ed0cb7130f0f78ea37376859995f7a1fa0b2e139cfb"
+    },
+    {
+      "path": "packages/db/migrations/0009_predictive_source_decisions.sql",
+      "bytes": 30220,
+      "sha256": "f861c1afd210c65886628581b78a1f135bb950f6b5e5d00989d065930a49ea31"
+    },
+    {
+      "path": "packages/db/migrations/0010_predictive_source_consumers.sql",
+      "bytes": 49457,
+      "sha256": "813ca0e75d014bc5e38c9d454c481a479890f1c43e16128400442da6ad57ee35"
+    },
+    {
+      "path": "packages/db/migrations/0011_predictive_capture_ingestion_clock.sql",
+      "bytes": 1490,
+      "sha256": "3908fa33bcb79301a870dca9a6c18dddacf755580a303025610d20bb20716d67"
+    },
+    {
+      "path": "packages/db/proposals/221_shared_odds_cache.sql",
+      "bytes": 5384,
+      "sha256": "a15117d5fe7846d14dc244ce8402b1c483a3c91bf40919a21313f26f201d2d40"
+    },
+    {
+      "path": "packages/db/proposals/223_paid_leader_gcra.sql",
+      "bytes": 15431,
+      "sha256": "00c40f29c5d00bc08b5c189d8a05eea248650a243d758fb09196c482890a8232"
+    },
+    {
+      "path": "packages/db/src/assets.mjs",
+      "bytes": 568,
+      "sha256": "4e19d23790fb5a76cc44d5ab542d1b3516538b7c2e2bfb17859a9dcb559c45d4"
+    },
+    {
+      "path": "packages/db/src/dbReadinessManifest.ts",
+      "bytes": 2680,
+      "sha256": "4079a4e55bff154095bba98180e9c2e8a22fed403d4edc0f5aa201c825eb3153"
+    },
+    {
+      "path": "packages/db/src/livePropCache.ts",
+      "bytes": 4551,
+      "sha256": "8c4964fb97f7c92423e0cadce94442c5d4437a534fb394c3790988902b954749"
+    },
+    {
+      "path": "packages/db/src/livePropRefresh.ts",
+      "bytes": 4647,
+      "sha256": "29c5ba17dd6162c7e4a2de15980ab39c9a0431ec6a8f286002f8484fcfcecaae"
+    },
+    {
+      "path": "packages/db/src/oddsSubjectReport.ts",
+      "bytes": 2121,
+      "sha256": "4f597d6715e4af57a52b341dac56c1c429319da5d69ee389ac807b7a3cb87bd9"
+    },
+    {
+      "path": "packages/db/src/oddsSubjectRetention.ts",
+      "bytes": 1614,
+      "sha256": "fc71d63dd2f2482c82bedbb9821756b2218b3ec2a67dad3256411101b5e57e2d"
+    },
+    {
+      "path": "packages/db/src/paidOddsAdmission.ts",
+      "bytes": 5066,
+      "sha256": "eb208f6b90ee25d027a0297bfd614fcb159f51a614704e35f2c584ef4a9423d4"
+    },
+    {
+      "path": "packages/db/src/providerQuota.ts",
+      "bytes": 1368,
+      "sha256": "7a3d4d51d0c293c3baee9eceeb39cc1ab1a79a74bb5c57228f929dde4a7097a8"
+    },
+    {
+      "path": "packages/db/src/readiness.ts",
+      "bytes": 3530,
+      "sha256": "47bf8cb262f7b46f526996091b37ece1be939829876659b804390d32d8b58c28"
+    },
+    {
+      "path": "packages/db/src/runtime.ts",
+      "bytes": 1305,
+      "sha256": "f16fa6b83c4f90146d4752cb1fb00dd5f464da030c2efea308853582d6c08d56"
+    },
+    {
+      "path": "packages/db/src/sharedOddsCache.ts",
+      "bytes": 7511,
+      "sha256": "d36e9eb32418c55fb5322e5e50116d5df8455f161743d5eac1a4ab3bba9d5a68"
+    },
+    {
+      "path": "packages/db/tooling/tests/bootstrap-unit.check.mjs",
+      "bytes": 963,
+      "sha256": "3e4a1999366c897a2cd4b796e2e76ba223983c474c0d24d94ba9d63e1d727b11"
+    },
+    {
+      "path": "packages/db/tooling/tests/bootstrap.mjs",
+      "bytes": 1466,
+      "sha256": "ec54db892baaf66a860f3f16d2aae266f4612111fae15af81fc65a0c1a3b5e96"
+    },
+    {
+      "path": "packages/db/tooling/tests/bootstrap.test.ts",
+      "bytes": 4708,
+      "sha256": "7493f83e969186e050a1f4604017bdd62cc1c2e61eb6fa3d2e9dc07cddaca1a0"
+    },
+    {
+      "path": "packages/db/tooling/tests/catalog-unit.check.mjs",
+      "bytes": 5963,
+      "sha256": "fe7eed5ebf431a6947541662d292d81559df964162ad23521bece354f221d4dd"
+    },
+    {
+      "path": "packages/db/tooling/tests/catalog.integration.check.mjs",
+      "bytes": 9904,
+      "sha256": "dffc0cec6f6bff5aa44c0d79b5e6de9b43a96262681c2e57ae0ab103c59df5c3"
+    },
+    {
+      "path": "packages/db/tooling/tests/contracts-unit.check.mjs",
+      "bytes": 5542,
+      "sha256": "0bc4e68e0f13c4013dc37d996f135091819f376b52f4d984908dad5555e41b88"
+    },
+    {
+      "path": "packages/db/tooling/tests/contracts.integration.check.mjs",
+      "bytes": 15751,
+      "sha256": "68b7506591afaeae5fb4a7cd9c311fd6a41bb67f8dac142b87745c6d49d775b7"
+    },
+    {
+      "path": "packages/db/tooling/tests/corpus.test.ts",
+      "bytes": 11001,
+      "sha256": "91e7fa656a78ad66b18ddd37eb944517183b57f9c550349aaa62bae57b676bae"
+    },
+    {
+      "path": "packages/db/tooling/tests/corpusRoles.ts",
+      "bytes": 439,
+      "sha256": "ffe72f126cdc692b70ef4e291c89cea84952da0b3d51274899578ad2f25d55b5"
+    },
+    {
+      "path": "packages/db/tooling/tests/fixtures/README.md",
+      "bytes": 1237,
+      "sha256": "cfa262fd8c966a44840317f3f4d81493da8606bfae239c2b355049767740675b"
+    },
+    {
+      "path": "packages/db/tooling/tests/fixtures/current-before-60.schema.sql",
+      "bytes": 16766,
+      "sha256": "95c349dc4fb79a604ce3c38abe2d064673bd6d6a86e3cbed8a086744102a85c2"
+    },
+    {
+      "path": "packages/db/tooling/tests/fixtures/pre-41.schema.sql",
+      "bytes": 8329,
+      "sha256": "a01c8ab5d91939d731c71571ede83bfc4e6123ef1f61b8a0918f4f951f306c98"
+    },
+    {
+      "path": "packages/db/tooling/tests/harness.ts",
+      "bytes": 1500,
+      "sha256": "e9fcf878a830da7a54cd7daa762bf208096ffeeefd3f5cbb0abdff6179c6cd88"
+    },
+    {
+      "path": "packages/db/tooling/tests/lease.test.ts",
+      "bytes": 9856,
+      "sha256": "1e79cbf3063d661ed45ff3482d8d399fca277ebb0a3d07a67ee194873373f747"
+    },
+    {
+      "path": "packages/db/tooling/tests/leaseSupport.ts",
+      "bytes": 4979,
+      "sha256": "67666b09365bae062acbd03794d31e6d78e15256a99cedb780b285bc7a8cc069"
+    },
+    {
+      "path": "packages/db/tooling/tests/legacyRoles.ts",
+      "bytes": 769,
+      "sha256": "4765547aeea539c922e35a89c1accaeb81621db8b4d043b7663b15dad28f0313"
+    },
+    {
+      "path": "packages/db/tooling/tests/migrated.mts",
+      "bytes": 879,
+      "sha256": "4074f966fb13f965854f5eb2c25aac0fadb625307a392c9debd7603d8f5d8212"
+    },
+    {
+      "path": "packages/db/tooling/tests/migrations-unit.check.mjs",
+      "bytes": 7624,
+      "sha256": "26403ec4275163823ad3356cb2f681919a18a682e70695a36eee120cdabc4d8e"
+    },
+    {
+      "path": "packages/db/tooling/tests/migrations.integration.check.mjs",
+      "bytes": 14439,
+      "sha256": "6f7616d1bf77d9d64ea54281d4ce9d2f527191a17bedef37bb1138fd99b7656b"
+    },
+    {
+      "path": "packages/db/tooling/tests/orchestrator.test.ts",
+      "bytes": 621,
+      "sha256": "e25f7776c2f858095f5cedd854e9cea77eb1ecc947557fd8c056b4ceeb3a6027"
+    },
+    {
+      "path": "packages/db/tooling/tests/orchestrator.ts",
+      "bytes": 4953,
+      "sha256": "6a5883069156022f5921eb0fa52ff68ca57edf2a75620bf9f82677277a97fdc8"
+    },
+    {
+      "path": "packages/db/tooling/tests/paidOddsAdmission.test.ts",
+      "bytes": 25554,
+      "sha256": "35e2f610881dbd55f138e44837c48abb75f7ff33d5d617eee29ecf497602842c"
+    },
+    {
+      "path": "packages/db/tooling/tests/plans-unit.check.mjs",
+      "bytes": 5277,
+      "sha256": "4527acb21ff1e710d48cccc8735f8960ce49ff559c097ea8127e34610bd5fd28"
+    },
+    {
+      "path": "packages/db/tooling/tests/plans.integration.check.mjs",
+      "bytes": 25487,
+      "sha256": "cdd3fc297fd8f08f25a6d1b3ab0f68d51a223833e1b464c9ec605d231dd2013d"
+    },
+    {
+      "path": "packages/db/tooling/tests/quotaFloor.test.ts",
+      "bytes": 3107,
+      "sha256": "f598386d2f617d283226f07f2103bd500b1ca903121d734f6230237c571235a3"
+    },
+    {
+      "path": "packages/db/tooling/tests/readiness-manifest-unit.check.mjs",
+      "bytes": 2527,
+      "sha256": "b4b2cf45161cfe722a94764c995094b17f9baad5c885d58b25f1e2aa0d79ba52"
+    },
+    {
+      "path": "packages/db/tooling/tests/readiness.test.ts",
+      "bytes": 6940,
+      "sha256": "116169d0ada19d0301c2c5bb688cc0977ec4508aaa9f3a2ac4e5961cfbd5ad32"
+    },
+    {
+      "path": "packages/db/tooling/tests/scratch.mjs",
+      "bytes": 2862,
+      "sha256": "4af0e7f0bd68e5efcbd2891528f935e81241775c9b08cf6490a0cf3648576a4f"
+    },
+    {
+      "path": "packages/db/tooling/tests/setup.ts",
+      "bytes": 282,
+      "sha256": "deb30679dc72ba82f80b5ff2433922547737375450787d081d8b87c5daedf9f3"
+    },
+    {
+      "path": "packages/db/tooling/tests/sharedOdds.test.ts",
+      "bytes": 13544,
+      "sha256": "61d48b05da4f1dc7b1a81e89d65065323ccccbe3ed34b7d758f1eaa033b6aed5"
+    },
+    {
+      "path": "packages/db/tooling/tests/startup.mts",
+      "bytes": 2031,
+      "sha256": "8c9d01989c338aec7f434305b1815dd45d14b1f260b5ec1e33f3573781f16acd"
+    },
+    {
+      "path": "packages/db/tooling/tests/target.check.mjs",
+      "bytes": 6823,
+      "sha256": "c463faf95d28e086d13f1e2c16a74788e886796552fd9a8bd73379f1a806817f"
+    },
+    {
+      "path": "packages/db/tooling/tests/target.mts",
+      "bytes": 4493,
+      "sha256": "5baf31b9c884e29656baa89bba9d9301c680378fc9c88ac7eddc12d6733fa0dd"
+    },
+    {
+      "path": "packages/db/tooling/tests/templates-unit.check.mjs",
+      "bytes": 4720,
+      "sha256": "5dbc00de06a72ad80cc6b56fdcd97562ec014e38bc00dafd8b037d68d9165a49"
+    },
+    {
+      "path": "packages/db/tooling/tests/templates.integration.check.mjs",
+      "bytes": 7943,
+      "sha256": "0890f8467abbe3e8262602cab261400a57572ded7f3fd6eb1e594f745e64c7f2"
+    },
+    {
+      "path": "packages/db/tooling/tests/templates.mts",
+      "bytes": 16194,
+      "sha256": "62a1a9b9b976fb6bc4c688f39c8bdbf1884ea07a808bf200eedf413d6131134f"
+    },
+    {
+      "path": "packages/db/tooling/tests/unit/livePropCache.test.ts",
+      "bytes": 9536,
+      "sha256": "aa51f54fe1389ebf12b45109c5ae90775a9a51c52b5e5bf6f0697078f7030ed4"
+    },
+    {
+      "path": "packages/db/tooling/tests/unit/livePropCacheStore.test.ts",
+      "bytes": 1332,
+      "sha256": "d464d70570a4f48a7a392f2de7886befdee41f5a96b7c6edd0edfbf29cad12e2"
+    },
+    {
+      "path": "packages/db/tooling/tests/unit/oddsSubjectReport.test.ts",
+      "bytes": 1804,
+      "sha256": "57e273124e184f3c59bfdb108d435830e484140c771035774bb883bc9c941bd1"
+    },
+    {
+      "path": "packages/db/tooling/tests/unit/paidOddsAdmission.test.ts",
+      "bytes": 2902,
+      "sha256": "d2d38ce7b623b06ef0fc16458263f5175e2a38bc8247ff9b6d8481b0749beaae"
+    },
+    {
+      "path": "packages/db/tooling/tests/unit/sharedOddsCache.test.ts",
+      "bytes": 8759,
+      "sha256": "cbeb0ab5ac86cc555bc448d27c9280fd9d4a07117111e6cf874b3bee0e1403d1"
+    },
+    {
+      "path": "packages/domain/src/computeEV.test.ts",
+      "bytes": 3599,
+      "sha256": "557f231e07f94b7fb4b7ca041defb7c9a84df6eed0f9f5feac1487208be9aa50"
+    },
+    {
+      "path": "packages/domain/src/computeEV.ts",
+      "bytes": 2295,
+      "sha256": "9b11a169649715865a4fae23b1c1fd5a0a9842bd65be9c65e0cb531ab719a14e"
+    },
+    {
+      "path": "packages/domain/src/consensusDevig.test.ts",
+      "bytes": 4361,
+      "sha256": "4cf9b8a105832817babcfbe28bdfa0c356bbd24a93a9c4419bcb8ba24d16e928"
+    },
+    {
+      "path": "packages/domain/src/consensusDevig.ts",
+      "bytes": 1823,
+      "sha256": "99558fd757022167357d7cc8c589e889183ceaeb72c42ef8425bd0d626ef7aa6"
+    },
+    {
+      "path": "packages/domain/src/contracts.ts",
+      "bytes": 212,
+      "sha256": "a1db956c5404cd2276d4bcd7256e54e8d4cc94e68e51e264f9c4814e45f988dd"
+    },
+    {
+      "path": "packages/domain/src/devig.test.ts",
+      "bytes": 874,
+      "sha256": "0f3d22247d6957cfe77b8f475b6a3b2f5fb175c727a4ae4d104d9dd8dc5f7b73"
+    },
+    {
+      "path": "packages/domain/src/devig.ts",
+      "bytes": 647,
+      "sha256": "050bd24371773adc4052a1fb18860124bbd4686330d2b606e6cee74c84017b8e"
+    },
+    {
+      "path": "packages/domain/src/nflWeek.test.ts",
+      "bytes": 3151,
+      "sha256": "cbf2d8133605abe8f0de67ce1ad237a92c3cea500d6a2425111b0645858dc146"
+    },
+    {
+      "path": "packages/domain/src/nflWeek.ts",
+      "bytes": 4413,
+      "sha256": "899ecd548a59c737d18d412e267168ce84e87e0a83df7576be88603aec74eed1"
+    },
+    {
+      "path": "packages/domain/src/projection/baseline.ts",
+      "bytes": 4229,
+      "sha256": "3841f802ddde52dc46b923b59f9677a032fb782a55789c5865f984edc4bd8ea8"
+    },
+    {
+      "path": "packages/domain/src/projection/empirical.ts",
+      "bytes": 2482,
+      "sha256": "7cfa979e6aa08da4297cada5443c7058b200fef5ff0f95ef9ca4cd8073405c5d"
+    },
+    {
+      "path": "packages/domain/src/projection/evaluation.ts",
+      "bytes": 6348,
+      "sha256": "0852560f81b50968d83088f3de661c07611a9ba852c896aa8527f807a5046fe6"
+    },
+    {
+      "path": "packages/domain/src/projection/qb-evaluation.ts",
+      "bytes": 15275,
+      "sha256": "a6c6536b85bf98633b05af1528b212a15cce0d7a0c3227cbce5b0c1a9625e489"
+    },
+    {
+      "path": "packages/domain/src/projection/report.ts",
+      "bytes": 613,
+      "sha256": "219e096535eaa43056ec1e1f75de7f869a48a6e157f4511f4b33c05986cc7eb1"
+    },
+    {
+      "path": "scripts/db/db-test-contract.mjs",
+      "bytes": 12243,
+      "sha256": "1cca62fad143b416f8387e59107de2c004c85ce654a30bf7e5b4b9b78c05074e"
+    },
+    {
+      "path": "scripts/db/db-test-lanes.mjs",
+      "bytes": 2065,
+      "sha256": "73bb9788f01f37907b5b43bffc28e87e56d9c4c48aebf66761f3f1becdaa837c"
+    },
+    {
+      "path": "scripts/db/test-db.mjs",
+      "bytes": 12553,
+      "sha256": "133a437f04c42fd98c64d0f7541b0649a6b8817cc25ff09822bd0aa54c6830ae"
+    },
+    {
+      "path": "scripts/web.mjs",
+      "bytes": 2667,
+      "sha256": "7ac9b8567cf136d0788c06633432b48bc83c1aa07ef8350453034eb12355a1a8"
+    },
+    {
+      "path": "tests/db/cache221.qualification.ts",
+      "bytes": 11719,
+      "sha256": "b5ed9e0e55a6974b89f2ade816c3359c8e809095cb5ac9719cb959bc5cd12d29"
+    },
+    {
+      "path": "tests/db/fixtures/cache221-worker.mts",
+      "bytes": 1975,
+      "sha256": "a8c3ddc72792d67f5a0150b521e8605e6575b770aada5f079c4cdcba79a15f64"
+    },
+    {
+      "path": "tests/db/lane-isolation.integration.check.mjs",
+      "bytes": 4878,
+      "sha256": "50cd63697000392de514a8f35047602852b1aa1d0b8f73313a26dcc9b6c99ac8"
+    },
+    {
+      "path": "tests/db/lanes-unit.check.mjs",
+      "bytes": 3297,
+      "sha256": "1cd614f982f25d9b478efbc1c6acfecdc5fc9c2385600958c1222c6d71a71a2b"
+    },
+    {
+      "path": "tests/db/lifecycle-unit.check.mjs",
+      "bytes": 2684,
+      "sha256": "2796bdb0627203c901fd95302a4e246fbb640413805b6b3029bb69af4e4cd3cb"
+    },
+    {
+      "path": "tests/db/lifecycle.integration.check.mjs",
+      "bytes": 1958,
+      "sha256": "f3d3520441d5035de73330e39256903201756021fa015c2a067ad56346820086"
+    },
+    {
+      "path": "tests/db/report-unit.check.mjs",
+      "bytes": 5922,
+      "sha256": "72937a5b43da9159b5c311e2a0880bf6eb4740e40843e0e4e291ae082805adc5"
+    },
+    {
+      "path": "tests/db/sharedOdds.process.test.ts",
+      "bytes": 7132,
+      "sha256": "b29332fcb9b1f1f1c974248f56d689826f571a321eeddacb74479cf02c91e69b"
+    },
+    {
+      "path": "tests/db/sharedOddsViews.test.ts",
+      "bytes": 14720,
+      "sha256": "adeddb1292b2a3ef3c6706df9346b7df1f15c0c9c358372c0ed8362afa26bb42"
+    },
+    {
+      "path": "tests/db/startup.integration.check.mjs",
+      "bytes": 5441,
+      "sha256": "da74692f021aa79ed4caa1a752d4dc37b7b8947c6d4586a40e07e23745f4e27d"
+    },
+    {
+      "path": "vitest.config.ts",
+      "bytes": 886,
+      "sha256": "ed97a8613ddc66f7b85a312bbcba8a3956098cc0a8004f8f94cf4147821f322e"
+    },
+    {
+      "path": "vitest.node.config.ts",
+      "bytes": 1289,
+      "sha256": "888b9b225546d073afcbf23ea6bba13c79a860afe06dfd8cd17fae3013a4ee77"
+    }
+  ],
+  "rehearsalOverlayCount": 20,
+  "rehearsalOverlay": [
+    {
+      "path": "apps/web/package.json",
+      "bytes": 1278,
+      "sha256": "1e3b15cdb782989f92ad0d3516cebd8982177b6c406b7195d1c266efdb868e84"
+    },
+    {
+      "path": "apps/web/src/lib/configBoundary.server.test.ts",
+      "bytes": 15488,
+      "sha256": "814f0ece36bae82bc274a9ea6145e62e14040b58fd9581ee0a6f386813f99135"
+    },
+    {
+      "path": "apps/web/src/lib/configConsumers.server.test.ts",
+      "bytes": 14518,
+      "sha256": "5fde1d5280e3d9682693c6702c6afa228d2c0d772e7744833b609d1b2954a696"
+    },
+    {
+      "path": "apps/web/src/lib/db.ts",
+      "bytes": 515,
+      "sha256": "c19afc638f2a144048cb2f4766c1ade2000546d7392d5bb8745dd8d5368aac63"
+    },
+    {
+      "path": "apps/web/src/lib/pgPool.server.test.ts",
+      "bytes": 12866,
+      "sha256": "bb43196f84ce20e5f6c073883a1a6ab5e294487d18e6d86ff163d4cf85230c42"
+    },
+    {
+      "path": "apps/web/src/lib/pgPool.server.ts",
+      "bytes": 3897,
+      "sha256": "0cece727412fa25792642e47637e6e9b8884493a7498c33f07c44a71eb1c966a"
+    },
+    {
+      "path": "apps/web/src/lib/pgSql.server.test.ts",
+      "bytes": 16504,
+      "sha256": "2b5e6dd4d1dfe18f9df5ba2bf15cf7e89a8df98f83d92cf15a7439b6a5acee29"
+    },
+    {
+      "path": "apps/web/src/lib/pgSql.ts",
+      "bytes": 8305,
+      "sha256": "c97dd13b238479397d4cca19324a5dea94b9379e4a31b2ac29f90cd974f7d210"
+    },
+    {
+      "path": "docs/evidence/pg-driver-309/checkpoint-a1.json",
+      "bytes": 3783,
+      "sha256": "b5c3e636bc0d40e7222d3a6e59881369166f4719f3ba2b893ef6304347dd0829"
+    },
+    {
+      "path": "docs/evidence/pg-driver-309/checkpoint-a2.json",
+      "bytes": 10048,
+      "sha256": "a01d9230b933c30b51b0c0362bc6de7e73e75262e8b4ecfc5a33e1686f231a90"
+    },
+    {
+      "path": "docs/evidence/pg-driver-309/checkpoint-b1.json",
+      "bytes": 16350,
+      "sha256": "dbf1f05c24ab8d9eafd3098f65afd69f5c58d7a2a98cf88d9f3d6266c533ea4f"
+    },
+    {
+      "path": "docs/pg-driver-adapter.md",
+      "bytes": 26252,
+      "sha256": "894d2a0f74498e585cf288bc943b0d7dc978f3afbaebd0d0de87fc223fb1f8cd"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 664665,
+      "sha256": "031c4527eae7c8cafcd7752e9050f4f4a6494ff72c011d2dfe5dcd5c653d6024"
+    },
+    {
+      "path": "scripts/db/db-test-contract.mjs",
+      "bytes": 14569,
+      "sha256": "ec8bbe8bfd72486065d3af9c2827f48df5e5b0500718258cf91a3447c19157e1"
+    },
+    {
+      "path": "scripts/db/db-test-lanes.mjs",
+      "bytes": 2134,
+      "sha256": "092daeeadc6660a639eab6e12f7c39996b5e02a55f5da50f329aedf35a12dd4c"
+    },
+    {
+      "path": "scripts/db/test-db.mjs",
+      "bytes": 12783,
+      "sha256": "0c6c76654cd3ce471deb541878cbdf527e5b1fa52978ed316b35a9fdda9a38ac"
+    },
+    {
+      "path": "tests/config-definition-import.probe.mts",
+      "bytes": 3908,
+      "sha256": "e42d02e93e025857887cd48aaa4bf6c6c71afe008ddb517c00fad5817b1446f6"
+    },
+    {
+      "path": "tests/db/pgDriver309.test.ts",
+      "bytes": 19386,
+      "sha256": "f458ff3b22f5547e83c0e42eb2b16ce0a3d5a87ae3c058ada9b010817681fbaf"
+    },
+    {
+      "path": "tests/db/pgDriver309Entry.test.ts",
+      "bytes": 14748,
+      "sha256": "6daeac054d48dffd490d23c310745186a43f4a0981c53c9720dad64cd95a7c6e"
+    },
+    {
+      "path": "tests/db/report-unit.check.mjs",
+      "bytes": 8315,
+      "sha256": "d7aab727ea65b263d2cc53c9c7a5059e120a79d0037106c21ffdb2c5c9ad73d9"
+    }
+  ],
+  "spikeArtifacts": [
+    {
+      "path": "route-spike.test.ts.txt",
+      "bytes": 10808,
+      "sha256": "bf7010ed7cc5469aa1f8967c1a87e9c896f734450d41669446f32f92824e99c3"
+    },
+    {
+      "path": "route-spike.config.mts.txt",
+      "bytes": 327,
+      "sha256": "9905a986f43c002c27837d3162dce163cf7ddb9c58871ea629d5eeb5af89c96c"
+    },
+    {
+      "path": "route-spike-run.mjs.txt",
+      "bytes": 746,
+      "sha256": "215538c879e2ed5cd1bdfcdc7906b52823ced718763aed72f669971510eedad3"
+    }
+  ],
+  "resolution": {
+    "conflict": "package-lock.json: cross-spawn entry",
+    "ownerApprovedResolution": "2026-12-18: keep cross-spawn 7.1.2/resolved/integrity; remove only devOptional because the restored graph requires production coverage. Node 24.18.1 lockfile-only npm reconciliation makes no further changes.",
+    "preservedVersions": {
+      "cross-spawn": "7.1.2",
+      "websocket-driver": "0.8.3",
+      "websocket-extensions": "0.3.0"
+    },
+    "initialOwnerApprovedResolution": "Retain main cross-spawn 7.1.2 entry during the sole lockfile conflict; accept driver restoration elsewhere",
+    "criticalProductionAudit": {
+      "node": "24.18.1",
+      "exitStatus": 0,
+      "critical": 0,
+      "high": 1,
+      "moderate": 8,
+      "crossSpawnProductionDependency": true
+    }
+  },
+  "updatedOn": "2026-12-18",
+  "rehearsalOverlaySource": "Candidate files captured before checkpoint A commits; restoration and owner-approved cross-spawn production-classification correction staged together"
+}
