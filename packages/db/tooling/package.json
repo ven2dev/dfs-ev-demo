@@ -37,13 +37,13 @@
   },
   "dependencies": {
     "@dfs-ev/db": "0.1.0",
-    "@neondatabase/serverless": "1.2.1",
+    "@neondatabase/serverless": "1.2.2",
     "pg": "8.23.1"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.5",
     "@types/pg": "8.23.1",
     "typescript": "^5",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   }
 }
