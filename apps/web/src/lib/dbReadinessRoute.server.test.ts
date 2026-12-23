@@ -6,6 +6,7 @@ const snapshotMock = vi.fn();
 vi.mock("./dbReadinessRepo", () => ({ getDatabaseReadinessSnapshot: snapshotMock }));
 let { GET } = await import("@/app/api/health/database/route");
 const request = (authorization?: string) => ({
+  nextUrl: new URL("https://synthetic.invalid/api/health/database"),
   headers: new Headers(authorization ? { authorization } : {}),
 }) as NextRequest;
 const history = () => DB_READINESS_MANIFEST.migrations.map((migration) => ({

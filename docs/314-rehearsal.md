@@ -301,8 +301,10 @@ B's candidate supplies real snapshot/restore/parity commands and local PostgreSQ
 duplicate, sequence, schema, ACL and refusal proofs. C supplies protected Preview
 mode, capacity planning and N/U qualification; D supplies provision/cleanup and
 the full offline owner flow. The owner approved B with a hard three-hour cap
-and approved its commit on 2026-12-21; C awaits a refreshed estimate and owner
-authorization.
+and approved its commit on 2026-12-21. C was authorized on 2026-12-22 with a
+five-active-hour cap; the 2026-12-23 owner correction raises its cumulative cap
+to 360 active minutes and permits up to 60 additional minutes for those fixes.
+D is not authorized and needs a refreshed estimate after C.
 The approved Secret proof must be implemented and tested in C/D before
 hosted readiness is claimed. The source-pin/evidence files record A's
 limited proof; no hosted success is inferred from synthetic tests.
@@ -356,3 +358,205 @@ collector-health path promptly reaching the owner for ongoing unhealthy states,
 even without a newly unhealthy code. The prior collector 200/recovery receipt
 is not alert-delivery proof. Logical-error recovery and PITR <=15-minute-loss
 verification remain the #62 go-live gate; cutover only verifies backups enabled.
+
+## Checkpoint C contract (owner amendment, 2026-12-22)
+
+**Pattern:** request-scoped dependency injection at the existing external-response
+boundary, using Node AsyncLocalStorage to keep concurrent requests isolated. A
+separate explicit rehearsal configuration selects synthetic upstream responses;
+the existing stream/cache/admission/SQL algorithms remain the measured path.
+The config boundary validates it once, including refusal caching. Production
+cannot select rehearsal; ordinary Preview still refuses live mode. Only the
+exact never-merge branch in protected Preview can use the request adapter.
+An authenticated request binds its run, artifact and synthetic identity; no
+caller-supplied response body, SQL or upstream URL is accepted.
+The adapter supplies responses only; the original live fetches and provider
+locations remain in the guarded transport. It has no network fallback, so a
+rehearsal refusal cannot accidentally send a live provider request.
+
+**Alternatives rejected:** global fetch replacement mixes concurrent identities
+and risks outbound fallback. Ordinary fixture mode bypasses cache/admission.
+An alternative benchmark route would qualify a substitute algorithm. The owner
+approved the existing route plus a protected extension of database readiness.
+Raw SQL/diagnostic telemetry is excluded to prevent data or credentials entering
+HTTP responses. Synthetic token verification retains the verified UID/expiry
+contract, but does not claim to measure Firebase key retrieval.
+
+**Capacity amendment:** Vercel publishes no guaranteed per-project instance
+ceiling, so a verified instance ceiling is not an attainable readiness rule.
+The hard frontend bound is the pooler's `max_client_conn`. Aggregate pooler
+server connections plus backend reserves fit PostgreSQL `max_connections`.
+Plan **20 instances x 2 overlapping generations x 2 pools per instance x
+2 connections per pool + 10 reserve = 170**. The values 20 and 2 generations
+are planning assumptions, not platform guarantees. A production build loads
+separate copies of `db.ts`, `oddsCacheStartup.ts` and `paidOddsBoundary.ts` in
+instrumentation and route bundles: startup checks rerun in the first route
+requests, and each instance can own two pools. Counting both pools prevents
+understating connection demand; no global shared pool is introduced.
+Planned clients are at most 70% of `max_client_conn`: 100 and 200 refuse;
+242 refuses and the minimum integer 243 passes. The proposed value is **250**. The pool maximum remains **2**, unchanged.
+The owner supplies typed,
+observed `max_client_conn`, aggregate server connections, backend reserves and
+`max_connections` before hosted approval. Missing facts block hosted approval,
+not C implementation. Overload must refuse within the existing 2,000 ms
+acquisition ceiling, make zero paid-provider sends, and recover when load falls;
+this bounds damage when the planning assumptions are exceeded. Qualification
+against the real pooler is outside timing samples and records its actual refusal
+error privately, without assuming PostgreSQL SQLSTATE. #315 requires an
+owner-reaching connection-use alert before cutover, sized for this two-pool
+170-client plan and proposed 250-client frontend limit. D carries these same
+numbers into readiness and the #315 handoff.
+
+### C SQL-batch budgets (set before implementation)
+
+A batch means a submitted query/transaction-control round trip, not a statement
+inside a single submission. No C setup/reset operation is per-row or per-grant.
+These budgets preserve the existing hot path; D's security batching is separate.
+
+| Operation | Budget and reason |
+| --- | --- |
+| Protected role/sentinel attestation | One read-only SELECT batch; current role and nonce digest are checked together. Zero SQL on authentication/config refusal. |
+| Qualification seed | One bounded transaction with set-based inserts for 10,000 HMAC subjects, 100,000 reporting buckets, 240 resource outcomes and synthetic history; constant submitted batches independent of row count. Exact fixture SQL/hashes are pinned before hosted execution. |
+| Targeted wave reset | One guarded batch, scoped to the qualification sentinel and current wave's synthetic keys; no whole-source/copy-target reset. Outside sample clock. |
+| Runtime warm startup | At most two existing capability/catalog batches in each runtime's first observed wave, summed across requests; zero catalog work in later waves. |
+| Stream leader through synthetic odds callback | Existing event telemetry/history work plus four cache batches and one admission batch. App request entry is the clock origin; request setup is not subtracted. Assert five cache/admission batches, two/four physical subject keys for N/U. |
+| Completed leader / fresh hit | Existing 12 / 4 total application batches on the pinned stream fixture; no telemetry SQL added. Changed upstream fixture cardinality does not add query batches. |
+| Buffer/plan observation | One combined fixed-function warm-up batch, then four EXPLAIN batches (admission, quota, reporting and the admission PK lock read), outside samples; preserve 80/16/1,024 shared-block limits and zero temp. Check the actual quota/PK index nodes as well. The seed includes 10,000 synthetic quota observations and ANALYZE in its one submission so a one-row quota table cannot conceal a missing index. The fixed warm-up prevents first-use function compilation from being mislabeled warm work; submitted batches are independent of object/grant/row count. |
+| Pool readiness/overload | Bounded by selected pool maximum 2 plus a fixed probe allowance; held clients and each probe are counted, outside samples. Observe actual pooler refusal and recovery before approving a matrix. |
+| Binding provenance/metadata | Zero SQL, two exact-branch Secret writes plus a complete metadata listing. No decryption/readback. |
+
+C's deterministic tests assert implemented budgets; any unimplemented hosted
+operation remains BLOCKED rather than inferred to pass. Stage 2 preserves modes
+N/U, three rounds with at least 1,000 eligible warm leaders per mode, 20-request interleaved waves, two actual
+runtime boot identities on two protected deployments of the same artifact in
+iad1, 90 ms hard target and p95 <=63 ms in each round. Every attempt is retained;
+no retry, resume or outlier removal. D provides the separately approved execution
+caps and resource lifecycle, so C cannot itself authorize hosted resources.
+
+### Reporting fixture correction (owner approved, 2026-12-22)
+
+The 1,024-shared-block / zero-temp reporting assertion is proven for **100,000
+stored buckets, of which 20,000 are within 24 hours and 10,000 within one hour**.
+C matches `paidOddsAdmission.test.ts`'s insert order and counter variation, with
+0–9 × 13-hour offsets and v2 subject keys. Before observing plans the composed
+proof asserts all three row counts. Changing only the interval or reversing
+row order is not an equivalent fixture and can change page work. The tooling-owned market
+snapshot is checked for exact parity with the pinned application registry in
+the composed proof; DB tooling does not import its app consumer. The existing
+DB-test ambient-secret guard refuses the rehearsal config, including blank
+values, so adding this input cannot let private bindings into disposable suites.
+
+Retained failed dense-window observation: C's initial seed put all 100,000 rows
+within ten minutes and measured **2,166 shared blocks / 3,776 temp blocks**,
+against the unchanged limits. That workload is not claimed to meet the ceiling.
+The reporting SQL, planner settings and work_mem are unchanged. Local/CI plan
+assertions still refuse any miss. Hosted reporting observations retain the
+counters and require owner review on a miss while completing/retaining the
+latency samples. Admission, quota and subject-lock misses still stop the hosted
+run, preventing an invalid measured path from being qualified. A successful
+latency matrix plus reporting miss returns REVIEW, not an unqualified PASS.
+
+
+### C Stage 2 command contract (execution still awaits D)
+
+C implements the Stage 2 owner command and offline preflight; it does not
+provision, seed, deploy or clean up resources. D remains unapproved and supplies
+those lifecycle commands and the full execution sheet. The approved 22-action
+flow is unchanged; C's local checks add no owner action. No hosted invocation
+is authorized by the example below.
+
+After D and separate hosted approval, the Stage 2 action is one owner command:
+
+```sh
+node packages/db/tooling/scripts/rehearsal/stage2-owner.mjs --input PRIVATE_JSON
+```
+
+Its full offline preflight is the same command with `--validate` before
+`--input`. That mode performs zero HTTP, SQL, journal or resource operations.
+The owner copies `stage2-input.example.json` from the command directory into
+unsynced private storage outside the repository (directory 700, file 600),
+fills it privately and retains the private outputs through #315. The published
+example contains placeholders and false approvals, so it refuses execution.
+No credential, raw receipt or filled input belongs in Git.
+
+The input binds the reviewed command fingerprint, exact rehearsal artifact,
+two distinct protected iad1 deployment URLs, run/nonce, application role,
+fixture kickoff, absolute expiry, signing/protection material, application-role
+direct SQL connection, and the two Preview branch-binding write receipts.
+The unpooled app-role value is covered by write provenance and unchanged Secret
+metadata; app code never reads it. Both metadata records are compared without
+decrypting values. A protected health attestation on each deployment checks
+current_user and the target-only sentinel in one SELECT before control SQL
+opens. A changed/missing/wrong-branch binding, role, sentinel or artifact refuses
+before timing samples. Maintenance credentials are excluded from Stage 2 input.
+
+The example shows proposed `max_client_conn` 250 with owner confirmation false
+and the other observed limits unset. It remains BLOCKED with zero calls until
+the owner confirms the actual limits. The proposal is not an observed fact. The pinned pool-readiness receipt also
+comes from the later
+approved lifecycle step: the unchanged #220 full-pool timeout gate, observed
+actual pooler refusal/recovery, every observed backend checked, and acceptance
+of the whitespace startup options. It binds the same run/artifact/target/app
+role and expiry; an owner assertion alone cannot replace that receipt.
+
+Reservations are fsynced before work: at most **6,642 application HTTP requests**
+(6,000 planned matrix requests, up to 600 extra requests, 40 warmups and two
+protected attestations), **337 SQL control batches** (up to 332 targeted resets,
+one plan warmup and four EXPLAINs), and **one
+nondecrypting metadata HTTP request**. D includes that extra metadata call,
+seeding, readiness and behavioral traffic in its complete resource envelope.
+There are no retries, resume or discarded samples. All in-flight wave attempts
+drain and every outcome is retained. Only warm eligible leaders qualify the
+unchanged 90 ms / p95 <=63 ms targets, including every warm leader beyond 1,000.
+
+#### Cold-sample amendment (owner approved, 2026-12-23)
+
+The prior no-replacement rule is amended only for successful cold observations:
+recycled connections (the existing 60-second maximum lifetime) and new instances
+are expected. Their samples remain in the journal, classified cold, and do not
+stop a successful request whose other budgets pass. Each newly observed runtime
+may contribute 0, 1 or 2 existing catalog batches per request in its first
+observed wave, with a combined maximum of two across that runtime's requests.
+The two independent route startup checks can split as 1+1 or appear as 2 on
+one request; judging the full wave handles either production bundle schedule.
+A combined total of three or more (including 2+1 or 2+2), any catalog work after
+that first wave, or unrelated extra work refuses. Every request in that first
+observed concurrent wave for a runtime remains conservatively cold, including
+requests reporting zero catalog batches. All other work budgets are unchanged.
+New-connection and new-instance populations each report
+count, p95 and max of the same request-entry-to-provider latency for owner
+review. A request can belong to both populations; neither report removes it.
+
+After the 50 planned waves per round/mode, only a deficit below 1,000 eligible
+warm samples permits extra 20-request waves, up to five per mode/round. Both
+short modes keep the round's alternating N/U order. Latency is checked before
+any extra wave and after each extra wave against all warm observations retained
+for that round/mode. A hard or p95 miss cannot be diluted by adding samples.
+If five extra waves still leave a deficit, the command stops. Failed, denied or
+over-budget attempts always stop after the in-flight wave drains; they never
+trigger another wave. These bounds prevent both selective latency sampling and
+unbounded attempts/cost. No measured application algorithm or pool policy changes.
+
+Each fetch is bounded (50 seconds for SSE, 30 seconds for protected reads,
+1 MiB response limit); SQL statements/locks have 30-second limits and the direct
+control connection allows 30 seconds for establishment. The inherited owner
+command context bounds control SQL to 900 seconds from opening. This is a
+safety ceiling on the finite, at-most-332-wave command. The enlarged schedule
+fits a modeled 844-second envelope: 30 seconds to establish the control session,
+five plan batches at their full 30-second limits, plus 332 waves at two seconds
+all-in (reset, parallel HTTP drain and private journal I/O), leaving 56 seconds.
+The synthetic maximum-wave test advances that complete budget and passes without
+changing the 900-second ceiling. The available wave allowance after the fixed
+180 seconds is 720 / 332 = about 2.17 seconds per wave. This is a deterministic
+schedule/budget proof, not an observed hosted duration or a guarantee that each
+50-second-bounded HTTP operation will fit. Actual slow/cold traffic can exhaust
+the session; it then stops without retry or deadline extension. D's execution
+envelope must still fit this ceiling and the approved expiry. It does not interrupt a request at the 90 ms qualification threshold.
+On STOP the owner preserves the receipt/journal and follows D's cleanup flow;
+no second session is attempted. A reporting miss preserves latency samples and
+returns REVIEW; other plan/admission/quota/subject-lock misses remain STOP.
+
+Only fixed codes, booleans and counts are printed. Detailed samples, counters,
+provenance and the fsynced journal stay private. Temporary credential copies
+are removed at command exit. The command returns zero only on PASS; REVIEW,
+BLOCKED and STOP require owner review and never authorize a merge or cutover.

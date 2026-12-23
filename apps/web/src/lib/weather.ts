@@ -1,3 +1,4 @@
+import { upstream314 } from "./rehearsal314.server";
 import "server-only";
 // open-meteo.com requires no API key, so there's no secret to protect
 // here, but it's still enforced server-only for consistency with the
@@ -32,7 +33,8 @@ export async function fetchGameWeather(
     `&temperature_unit=fahrenheit&wind_speed_unit=mph` +
     `&start_date=${dateStr}&end_date=${dateStr}`;
 
-  const res = await fetch(url, { cache: "no-store", signal });
+  const res = await upstream314(url, { signal }, "https://api.open-meteo.com") ??
+    await fetch(url, { cache: "no-store", signal });
   if (!res.ok) {
     return null;
   }

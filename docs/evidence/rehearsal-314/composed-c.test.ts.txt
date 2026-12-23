@@ -1,0 +1,149 @@
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { Pool, type PoolConfig, type QueryConfig } from "pg";
+import { expect, it, vi } from "vitest";
+import { withMigratedDatabase, type ScratchConfig } from "@dfs-ev/db-tooling/test-support/migrated";
+import type { createPgSqlOwner } from "../../apps/web/src/lib/pgPool.server";
+import { MARKETS314, seed314, reset314Sql } from "../../packages/db/tooling/scripts/rehearsal/qualification-fixture.mjs";
+import { signedHeaders314, streamPath314, httpAttempt314 } from "../../packages/db/tooling/scripts/rehearsal/stage2-command.mjs";
+import { PLAYER_PROP_MARKETS } from "../../apps/web/src/lib/playerPropMarkets";
+import { observePlans314 } from "../../packages/db/tooling/scripts/rehearsal/plans314.mjs";
+
+const binding = vi.hoisted(() => ({ factory: undefined as ((config: PoolConfig) => Pool) | undefined,
+  owners: [] as ReturnType<typeof createPgSqlOwner>[], sdk: vi.fn() }));
+vi.mock("../../apps/web/src/lib/pgPool.server", async original => {
+  const actual = await original<typeof import("../../apps/web/src/lib/pgPool.server")>();
+  return { ...actual, createPgSqlOwner: (options: Parameters<typeof createPgSqlOwner>[0]) => {
+    const owner = actual.createPgSqlOwner({ ...options, createPool: config => {
+      if (!binding.factory) throw new Error("Unbound local transport.");
+      return binding.factory(config);
+    } }); binding.owners.push(owner); return owner;
+  } };
+});
+vi.mock("../../apps/web/src/lib/firebaseAdmin", () => ({ getAdminAuth: binding.sdk }));
+const identity = () => ({ run: "ab".repeat(16), nonce: "ef".repeat(32), applicationRole: "dfs_ev_test",
+  artifact: "cd".repeat(20), keyHex: "12".repeat(32), kickoff: "2026-12-27T18:00:00Z",
+  expiresAt: Date.now() + 300_000, protectionBypass: "synthetic-private-bypass" });
+async function fixture(run: (admin: import("pg").Client, pools: Pool[], trace: string[]) => Promise<void>) {
+  await withMigratedDatabase(process.env, async (admin, target) => {
+    target.assertTarget(target.expected);
+    for (const name of ["221_shared_odds_cache.sql", "223_paid_leader_gcra.sql"]) {
+      await admin.query(await readFile(new URL("../../packages/db/proposals/" + name, import.meta.url), "utf8"));
+    }
+    expect(MARKETS314).toEqual(PLAYER_PROP_MARKETS.map(({key,outcomeShape,historicalStatType})=>({key,outcomeShape,historicalStatType})));
+    const p = identity(); let seedBatches = 0;
+    expect(await seed314({ query: async (sql: string) => { seedBatches++; return admin.query(sql); } },
+      { ...p, ownerConfirmedIsolatedQualificationTarget: true })).toMatchObject({ batches: 1, resources: 240 });
+    expect(seedBatches).toBe(1);
+    vi.resetModules();
+    const env = { VERCEL: "1", VERCEL_ENV: "preview", VERCEL_REGION: "iad1",
+      VERCEL_GIT_COMMIT_REF: "rehearsal/dfsEV-314-preview-only", VERCEL_GIT_COMMIT_SHA: p.artifact,
+      DATABASE_URL: "postgres://synthetic:synthetic-private-database@database.invalid/synthetic?sslmode=require",
+      ODDS_DATA_SOURCE: "rehearsal", ODDS_SUBJECT_MODE: "log-only", ODDS_COLLECTION_QUOTA_RESERVE: "1000",
+      DB_READINESS_SECRET: "synthetic-readiness-secret",
+      REHEARSAL_314_CONFIG: JSON.stringify({ run: p.run, artifact: p.artifact, keyHex: p.keyHex,
+        sentinelHash: createHash("sha256").update(p.nonce).digest("hex"), applicationRole: p.applicationRole,
+        kickoff: p.kickoff, expiresAt: p.expiresAt }),
+      ODDS_SUBJECT_HMAC_KEYS: JSON.stringify([{ version: "v2", keyHex: "22".repeat(32) }, { version: "v1", keyHex: "11".repeat(32) }]),
+      ODDS_SUBJECT_POLICIES: JSON.stringify({ anonymousNetwork: { intervalMs: 1, burst: 1000 },
+        signedNetwork: { intervalMs: 1, burst: 1000 }, user: { intervalMs: 1, burst: 1000 } }) };
+    for (const [k,v] of Object.entries(env)) vi.stubEnv(k,v);
+    binding.sdk.mockReset().mockImplementation(() => { throw new Error("External SDK refused."); });
+    vi.spyOn(globalThis,"fetch").mockRejectedValue(new Error("External network refused."));
+    const pools: Pool[] = [], trace: string[] = [];
+    binding.factory = config => {
+      expect(config.max).toBe(2); expect(config.connectionTimeoutMillis).toBe(2000);
+      expect(config.ssl).toEqual({ rejectUnauthorized: true }); expect(config.options).toBe(" ");
+      const local: ScratchConfig = target.expected;
+      const pool = new Pool({ ...config, host: local.host, port: local.port, user: local.user,
+        password: local.password, database: local.database, ssl: false }); pools.push(pool);
+      pool.on("connect", client => { const query = client.query.bind(client);
+        client.query = ((q: QueryConfig) => { expect(q.name).toBeUndefined(); trace.push(q.text); return query(q); }) as typeof client.query;
+      }); return pool;
+    };
+    try { await run(admin,pools,trace); expect(binding.sdk).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled(); }
+    finally { await Promise.all(binding.owners.splice(0).map(x=>x.end())); binding.factory=undefined;
+      expect(pools.every(x=>x.totalCount===0)).toBe(true); vi.unstubAllEnvs(); vi.restoreAllMocks(); }
+  });
+}
+async function routeAttempt(mode: "N"|"U", index=0) {
+  const { GET } = await import("../../apps/web/src/app/api/stream/route");
+  const { NextRequest } = await import("next/server");
+  const route=streamPath314(index);
+  return httpAttempt314({ url:"https://synthetic.invalid"+route,
+    headers:{...signedHeaders314(identity(),mode,route,index),"x-vercel-forwarded-for":"203.0.113.7"},
+    fetcher: async (url: string, init: RequestInit) => GET(new NextRequest(url,init)) });
+}
+it("C composes protected Preview with real pg/cache/admission, full fixture and unchanged work budgets", async()=>{
+  await fixture(async(admin,pools,trace)=>{
+    const counts=(await admin.query(`SELECT (SELECT count(*)::int FROM odds_subject_limits) subjects,
+      (SELECT count(*)::int FROM odds_subject_buckets) buckets,
+      (SELECT count(*)::int FROM event_market_odds_cache) resources,
+      (SELECT count(*)::int FROM player_game_stats) history`)).rows[0];
+    expect(counts).toEqual({subjects:10000,buckets:100000,resources:240,history:2880});
+    const windows=(await admin.query(`SELECT count(*)::int total,
+      count(*) FILTER(WHERE minute >= statement_timestamp()-interval '24 hours')::int day_count,
+      count(*) FILTER(WHERE minute >= statement_timestamp()-interval '1 hour')::int hour_count
+      FROM public.odds_subject_buckets`)).rows[0];
+    expect(windows).toEqual({total:100000,day_count:20000,hour_count:10000});
+    let planBatches=0;const planReservations:number[]=[];
+    const plans=await observePlans314(async(sql:string)=>{
+      planBatches++;const value=await admin.query(sql);
+      if(sql.startsWith("EXPLAIN")) {
+        const plan=value.rows[0]["QUERY PLAN"][0].Plan;
+        console.info("314 observed plan",JSON.stringify({ordinal:planBatches-1,
+          shared:(plan["Shared Hit Blocks"]??0)+(plan["Shared Read Blocks"]??0),
+          temp:(plan["Temp Read Blocks"]??0)+(plan["Temp Written Blocks"]??0)}));
+      }
+      return sql.startsWith("EXPLAIN")?value.rows[0]["QUERY PLAN"]:undefined;
+    },async(row:{batches:number})=>{planReservations.push(row.batches);},identity());
+    expect(planBatches).toBe(5);expect(planReservations).toEqual([1,1,1,1,1]);
+    expect(plans.plans.map((x:{name:string,shared:number,temp:number,indexConfirmed?:boolean})=>
+      ({name:x.name,shared:x.shared,temp:x.temp,indexConfirmed:x.indexConfirmed})))
+      .toEqual([expect.objectContaining({name:"admission",temp:0}),
+        expect.objectContaining({name:"quota",temp:0,indexConfirmed:true}),
+        expect.objectContaining({name:"reporting",temp:0}),
+        expect.objectContaining({name:"subject-lock",temp:0,indexConfirmed:true})]);
+    console.info("314 plan counters",JSON.stringify(plans));
+    const { initializeOddsCache }=await import("../../apps/web/src/lib/oddsCacheStartup");
+    const { initializePaidOdds }=await import("../../apps/web/src/lib/paidOddsBoundary");
+    expect(await initializeOddsCache()).toBe("shared"); expect(await initializePaidOdds()).toBe("ready");
+    expect(trace).toHaveLength(2); trace.length=0;
+    for(const mode of ["N","U"] as const){
+      let resets=0; await {query:async(sql:string)=>{resets++;await admin.query(sql);}}.query(reset314Sql(identity()));
+      expect(resets).toBe(1);
+      const first=await routeAttempt(mode); expect(first.outcome).toBe("tick");
+      expect(first.telemetry).toMatchObject({mode,batches:12,paid:1,beforeProvider:{cacheBatches:4,admissionBatches:1,subjectKeys:mode==="N"?2:4}});
+      expect(trace).toHaveLength(12);trace.length=0;
+      const hit=await routeAttempt(mode);expect(hit.outcome).toBe("tick");
+      expect(hit.telemetry).toMatchObject({batches:4,paid:0,beforeProvider:null});expect(trace).toHaveLength(4);trace.length=0;
+    }
+    expect(pools).toHaveLength(1);
+  });
+});
+it("C protected health proves the role and sentinel in one SELECT, and wrong identity refuses",async()=>{
+  await fixture(async(admin,_pools,trace)=>{
+    const { GET }=await import("../../apps/web/src/app/api/health/database/route");
+    const { NextRequest }=await import("next/server"); const route="/api/health/database?rehearsal314=attest";
+    const request=()=>new NextRequest("https://synthetic.invalid"+route,{headers:{...signedHeaders314(identity(),"N",route,0),authorization:"Bearer synthetic-readiness-secret"}});
+    expect((await GET(request())).status).toBe(200);expect(trace).toHaveLength(1);trace.length=0;
+    await admin.query("UPDATE rehearsal_314_sentinel SET nonce='wrong'");
+    const bad=await GET(request());expect(bad.status).toBe(503);expect(trace).toHaveLength(1);
+    expect(await bad.text()).not.toContain(identity().nonce);
+  });
+});
+it("C pool overload drains at the existing acquisition ceiling, sends no provider call and recovers",async()=>{
+  await fixture(async(_admin,pools)=>{
+    const { initializeOddsCache }=await import("../../apps/web/src/lib/oddsCacheStartup");
+    const { initializePaidOdds }=await import("../../apps/web/src/lib/paidOddsBoundary");
+    await initializeOddsCache();await initializePaidOdds();
+    const held=await Promise.all([pools[0].connect(),pools[0].connect()]);
+    try { const result=await routeAttempt("N");expect(result.outcome).toBe("failed");
+      expect(result.telemetry).toMatchObject({paid:0});
+      // Existing failure telemetry is asynchronous and has its own bounded
+      // checkout. Wait for that checkout to expire before testing recovery.
+      await expect.poll(()=>pools[0].waitingCount,{timeout:2500}).toBe(0);
+    } finally { held.forEach(c=>c.release()); }
+    expect((await routeAttempt("N")).outcome).toBe("tick");
+  });
+});

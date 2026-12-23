@@ -3,6 +3,7 @@ import { isAuthorizedCronHeader } from "@/lib/cronAuth";
 import { evaluateDatabaseReadiness } from "@dfs-ev/db/runtime";
 import { getDatabaseReadinessSnapshot } from "@/lib/dbReadinessRepo";
 import { serverConfig } from "@/lib/config.server";
+import { attestRehearsal314 } from "@/lib/rehearsal314.server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
   }
   try { serverConfig.database(); }
   catch { return response({ status: "not-ready", reasons: ["not-configured"] }, 503); }
+  if (request.nextUrl.searchParams.get("rehearsal314") === "attest") return attestRehearsal314(request);
   try {
     const result = evaluateDatabaseReadiness(await getDatabaseReadinessSnapshot());
     return response(result, result.status === "ready" ? 200 : 503);

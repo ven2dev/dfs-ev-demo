@@ -94,9 +94,17 @@ describe("#99 isolated configuration boundary", () => {
       expect(browser.firebase()).toBe(first.browser);
       expect(browser.devtoolsEnabled()).toBe(false);
     }
-    for (const name of serverNames) expect(read.mock.calls.filter(([key]) => key === name)).toHaveLength(1);
+    // Production does not read or parse the branch-scoped rehearsal inputs.
+    // Their successful/refused caching is checked in the rehearsal policy tests.
+    const rehearsalOnly = new Set<ServerInputName>([
+      "REHEARSAL_314_CONFIG", "VERCEL_GIT_COMMIT_REF", "VERCEL_GIT_COMMIT_SHA", "VERCEL_REGION",
+    ]);
+    for (const name of serverNames) expect(read.mock.calls.filter(([key]) => key === name))
+      .toHaveLength(rehearsalOnly.has(name) ? 0 : 1);
     for (const name of publicNames) expect(readPublic.mock.calls.filter(([key]) => key === name)).toHaveLength(1);
-    for (const parse of [...serverParses, ...publicParses]) expect(parse).toHaveBeenCalledTimes(1);
+    for (const [index, parse] of serverParses.entries()) expect(parse)
+      .toHaveBeenCalledTimes(rehearsalOnly.has(serverNames[index]) ? 0 : 1);
+    for (const parse of publicParses) expect(parse).toHaveBeenCalledTimes(1);
     expect(events.indexOf("project-check")).toBeLessThan(events.indexOf("cert"));
     expect(events.indexOf("cert")).toBeLessThan(events.indexOf("initialize"));
     expect(sdk.cert).toHaveBeenCalledTimes(1);
