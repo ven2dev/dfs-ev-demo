@@ -1,3 +1,4 @@
+import { withRehearsal314, rehearsalTelemetry } from "@/lib/rehearsal314.server";
 import { createPaidRefreshRequest } from "@/lib/paidOddsBoundary";
 import { InteractiveQuotaUnavailable } from "@/lib/providerQuota";
 import { NextRequest, NextResponse } from "next/server";
@@ -55,6 +56,10 @@ import { getSharedLivePropInputs, type LivePropInputs } from "@/lib/livePropCach
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
+  return withRehearsal314(request, () => streamRequest(request));
+}
+
+async function streamRequest(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const eventId = params.get("eventId");
   const marketKey = params.get("marketKey");
@@ -138,7 +143,7 @@ export async function GET(request: NextRequest) {
     startTime = event.commenceTime;
     homeTeamName = event.homeTeam;
     awayTeamName = event.awayTeam;
-    if (dataSource === "live") {
+    if (dataSource !== "fixture") {
       const venue = getVenueForTeam(event.homeTeam);
       if (!venue) {
         return NextResponse.json(
@@ -231,6 +236,10 @@ export async function GET(request: NextRequest) {
         // inside tick()'s own catch block, which would otherwise throw
         // again, unhandled. One guard point protects every call site.
         if (cancelled) return;
+        // Emit the same count-only receipt for successful and failed ticks.
+        // This is observation only; it performs no SQL or provider work.
+        const telemetry = rehearsalTelemetry();
+        if (telemetry) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "rehearsal314", ...telemetry })}\n\n`));
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
       };
 

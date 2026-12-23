@@ -37,6 +37,7 @@ export function assertNoApplicationCredentials(environment: NodeJS.ProcessEnv) {
     "ODDS_SUBJECT_HMAC_KEYS",
     "ODDS_HEALTH_SECRET",
     "R2_SECRET_ACCESS_KEY",
+    "REHEARSAL_314_CONFIG",
     "YOUTUBE_API_KEY",
   ]);
   const forbidden = Object.keys(environment).some(

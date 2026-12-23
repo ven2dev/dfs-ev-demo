@@ -1,3 +1,4 @@
+import { oddsTransportKey, upstream314 } from "./rehearsal314.server";
 import "server-only";
 import { checkPaidOddsAdmission, type PaidRefreshRequest } from "./paidOddsBoundary";
 import { type PaidOddsContext } from "./providerQuota";
@@ -16,6 +17,7 @@ import { getPlayerPropMarket } from "./playerPropMarkets";
 // its value stays outside the browser bundle.
 
 const ODDS_API_BASE = "https://api.the-odds-api.com/v4";
+const ODDS_API_ORIGIN = new URL(ODDS_API_BASE).origin;
 
 export { DEFAULT_SPORT_KEY } from "./oddsRequestInputs";
 
@@ -158,7 +160,7 @@ export const fetchEventOdds = async (
   ownership?: PaidOddsContext,
   paidRequest?: PaidRefreshRequest
 ): Promise<OddsApiFetch<EventOddsResponse>> => {
-  serverConfig.liveOdds();
+  oddsTransportKey();
   if (marketKeys.length === 0) {
     throw new Error("fetchEventOdds requires at least one market key");
   }
@@ -181,7 +183,7 @@ export const fetchEventOdds = async (
     }
   };
   assertSendLifetime();
-  const { apiKey } = serverConfig.liveOdds();
+  const apiKey = oddsTransportKey();
   const url = new URL(`${ODDS_API_BASE}/sports/${sportKey}/events/${encodeURIComponent(eventId)}/odds/`);
   url.search = new URLSearchParams({ apiKey, regions: "us", markets: marketKeys.join(",") }).toString();
   const requestId = randomUUID();
@@ -189,7 +191,8 @@ export const fetchEventOdds = async (
   let res: Response;
   try {
     assertSendLifetime();
-    res = await fetch(url.toString(), { cache: "no-store", signal, redirect: "error" });
+    res = await upstream314(url.toString(), { signal }, ODDS_API_ORIGIN) ??
+      await fetch(url.toString(), { cache: "no-store", signal, redirect: "error" });
   } catch (error) {
     await safelyRecordRequest({
       id: requestId,
@@ -239,7 +242,7 @@ export const fetchSlateEvents = async (
   signal?: AbortSignal,
   source: OddsApiRequestSource = "slate"
 ): Promise<OddsApiFetch<SlateEvent[]>> => {
-  const { apiKey } = serverConfig.liveOdds();
+  const apiKey = oddsTransportKey();
   sportKey = requireOddsSport(sportKey);
 
   const url = new URL(`${ODDS_API_BASE}/sports/${sportKey}/events`);
@@ -248,7 +251,8 @@ export const fetchSlateEvents = async (
   const requestedAt = new Date();
   let res: Response;
   try {
-    res = await fetch(url.toString(), { cache: "no-store", signal, redirect: "error" });
+    res = await upstream314(url.toString(), { signal }, ODDS_API_ORIGIN) ??
+      await fetch(url.toString(), { cache: "no-store", signal, redirect: "error" });
   } catch (error) {
     await safelyRecordRequest({
       id: requestId,

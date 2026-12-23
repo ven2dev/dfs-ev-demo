@@ -1,0 +1,86 @@
+{
+  "formatVersion": 1,
+  "stage": "stage2",
+  "ownerApprovedExecution": false,
+  "ownerConfirmedUnsyncedPrivateStorage": false,
+  "commandSha256": "REPLACE_WITH_REVIEWED_COMMAND_FINGERPRINT",
+  "qualification": {
+    "run": "REPLACE_WITH_PRIVATE_RUN_HEX_32",
+    "nonce": "REPLACE_WITH_PRIVATE_NONCE_HEX_64",
+    "applicationRole": "REPLACE_WITH_APPLICATION_ROLE",
+    "kickoff": "REPLACE_WITH_FIXTURE_KICKOFF_UTC",
+    "artifact": "REPLACE_WITH_REVIEWED_REHEARSAL_COMMIT_HEX_40",
+    "keyHex": "REPLACE_WITH_PRIVATE_SIGNING_KEY_HEX_64",
+    "expiresAt": "REPLACE_WITH_APPROVED_EXPIRY_UNIX_MS",
+    "protectionBypass": "REPLACE_WITH_PRIVATE_PROTECTION_BYPASS",
+    "ownerApprovedExecution": false,
+    "ownerConfirmedIsolatedQualificationTarget": false,
+    "protectionConfirmed": false,
+    "capacity": {
+      "ownerConfirmed": false,
+      "maxClientConn": 250,
+      "maxConnections": null,
+      "aggregateServerConnections": null,
+      "backendReserve": null
+    },
+    "deployments": [
+      {
+        "url": "https://REPLACE_WITH_PROTECTED_DEPLOYMENT_1.vercel.app",
+        "artifact": "REPLACE_WITH_REVIEWED_REHEARSAL_COMMIT_HEX_40",
+        "region": "iad1",
+        "readinessSecret": "REPLACE_WITH_PRIVATE_HEALTH_BEARER"
+      },
+      {
+        "url": "https://REPLACE_WITH_PROTECTED_DEPLOYMENT_2.vercel.app",
+        "artifact": "REPLACE_WITH_REVIEWED_REHEARSAL_COMMIT_HEX_40",
+        "region": "iad1",
+        "readinessSecret": "REPLACE_WITH_PRIVATE_HEALTH_BEARER"
+      }
+    ],
+    "bindingProof": [
+      {
+        "key": "DATABASE_URL",
+        "id": "REPLACE_WITH_WRITE_RECEIPT_ID",
+        "type": "sensitive",
+        "target": [
+          "preview"
+        ],
+        "gitBranch": "rehearsal/dfsEV-314-preview-only",
+        "createdAt": "REPLACE_WITH_WRITE_TIMESTAMP",
+        "updatedAt": "REPLACE_WITH_UNCHANGED_TIMESTAMP",
+        "fingerprint": "REPLACE_WITH_PRIVATE_KEYED_FINGERPRINT_HEX_64"
+      },
+      {
+        "key": "DATABASE_URL_UNPOOLED",
+        "id": "REPLACE_WITH_WRITE_RECEIPT_ID",
+        "type": "sensitive",
+        "target": [
+          "preview"
+        ],
+        "gitBranch": "rehearsal/dfsEV-314-preview-only",
+        "createdAt": "REPLACE_WITH_WRITE_TIMESTAMP",
+        "updatedAt": "REPLACE_WITH_UNCHANGED_TIMESTAMP",
+        "fingerprint": "REPLACE_WITH_PRIVATE_KEYED_FINGERPRINT_HEX_64"
+      }
+    ]
+  },
+  "vercel": {
+    "project": "REPLACE_WITH_PROJECT_ID",
+    "team": "REPLACE_WITH_TEAM_ID",
+    "token": "REPLACE_WITH_PRIVATE_METADATA_TOKEN"
+  },
+  "target": {
+    "url": "REPLACE_WITH_PRIVATE_DIRECT_APPLICATION_ROLE_URL",
+    "expected": {
+      "host": "REPLACE_WITH_DIRECT_TARGET_HOST",
+      "database": "REPLACE_WITH_TARGET_DATABASE",
+      "role": "REPLACE_WITH_APPLICATION_ROLE",
+      "endpointId": "REPLACE_WITH_TARGET_ENDPOINT_ID",
+      "projectId": "REPLACE_WITH_TARGET_PROJECT_ID"
+    }
+  },
+  "poolReadiness": {
+    "file": "REPLACE_WITH_ABSOLUTE_PRIVATE_READINESS_RECEIPT_PATH",
+    "sha256": "REPLACE_WITH_PRIVATE_READINESS_RECEIPT_HASH_HEX_64"
+  }
+}

@@ -1,3 +1,4 @@
+import { interactiveQuotaReserve, rehearsalSample, rehearsalVerifiedUser, recordRehearsalSubjects } from "./rehearsal314.server";
 import "server-only";
 import { admitPaidOdds, SUBJECT_KEY, type AdmissionQuery, type SubjectDimension } from "@dfs-ev/db/runtime";
 import { createPaidOddsStartup } from "./paidOddsStartup";
@@ -111,7 +112,7 @@ const mode = createPaidOddsMode({
 });
 const boundary = createPaidOddsBoundary({ initialize: startup.initialize,
   query: (text, params) => getSql().query(text, params), fallbackFloor: () => checkInteractiveQuotaFloor(),
-  reserve: () => serverConfig.collectorHealth().quotaReserve,
+  reserve: interactiveQuotaReserve,
   enforce: () => mode.requested() === "enforce",
   sharedCacheReady: async () => startup.status() === "ready" && await initializeOddsCache() === "shared", warn: record });
 export const initializePaidOdds = () => {
@@ -144,6 +145,12 @@ export const createPaidRefreshRequest = (request: NextRequest): PaidRefreshReque
           if (expired) return null;
           const token = parseBearerToken(request);
           if (!token) return null;
+          if (rehearsalSample()) {
+            const decoded = rehearsalVerifiedUser(token);
+            if (!decoded) return null;
+            expiresAt = decoded.exp * 1_000;
+            return decoded.uid;
+          }
           // Attribution is not account authorization. Cached signing keys are
           // sufficient; a revocation lookup would add a network hop per leader.
           // Load Admin only here, never merely by importing the collector path.
@@ -167,6 +174,7 @@ export const createPaidRefreshRequest = (request: NextRequest): PaidRefreshReque
       if (resolver === selected) resolver = undefined;
       return resolveSubject();
     }
+    recordRehearsalSubjects(result?.reduce((n, dimension) => n + dimension.keys.length, 0) ?? 0);
     return result;
   };
   return { resolveSubject };

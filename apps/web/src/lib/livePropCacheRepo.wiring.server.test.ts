@@ -16,7 +16,10 @@ vi.mock("@dfs-ev/db/runtime", async () => ({
   ...(await vi.importActual("@dfs-ev/db/runtime")),
   getOrRefresh: mocks.getOrRefresh,
 }));
-vi.mock("node:crypto", () => ({ randomUUID: () => "owner-1" }));
+vi.mock("node:crypto", async () => ({
+  ...(await vi.importActual("node:crypto")),
+  randomUUID: () => "owner-1",
+}));
 vi.mock("./db", () => ({ getSql: () => ({ query: mocks.query }) }));
 vi.mock("./oddsApi", () => ({ fetchPlayerPropMarketOdds: mocks.fetchOdds }));
 vi.mock("./weather", () => ({ fetchGameWeather: mocks.fetchWeather }));

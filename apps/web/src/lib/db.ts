@@ -1,3 +1,4 @@
+import { observeSql314 } from "./rehearsal314Sql";
 import "server-only";
 
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
@@ -13,7 +14,7 @@ export const getSql = (): NeonQueryFunction<false, false> => {
   // Validate through the boundary even when the adapter already exists.
   const connectionString = serverConfig.database();
   if (cachedSql) return cachedSql;
-  try { cachedSql = neon(connectionString); }
+  try { cachedSql = observeSql314(neon(connectionString)); }
   catch (error) { throw sanitizedFailure(error); }
   return cachedSql;
 };

@@ -1,4 +1,4 @@
-export const ODDS_DATA_SOURCES = ["live", "fixture"] as const;
+export const ODDS_DATA_SOURCES = ["live", "fixture", "rehearsal"] as const;
 
 export type OddsDataSource = (typeof ODDS_DATA_SOURCES)[number];
 

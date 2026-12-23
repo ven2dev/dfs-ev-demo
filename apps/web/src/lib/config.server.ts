@@ -3,6 +3,7 @@ import "server-only";
 import { createPrivateKey } from "node:crypto";
 import type { App, ServiceAccount } from "firebase-admin/app";
 import { parseSubjectKeyring, parseSubjectPolicies } from "./oddsSubject";
+import { parseRehearsal314, REHEARSAL_BRANCH } from "./rehearsal314Policy";
 import { publicConfig } from "./config.client";
 
 type ErrorCode = "missing" | "invalid" | "environment-policy" | "firebase-project-mismatch" | "initialization-failed";
@@ -116,7 +117,7 @@ export type PaidOddsMode = "log-only" | "enforce";
 export const serverInputDefinitions = {
   VERCEL: inputDefinition("ordinary configuration", ["environment"], optionalText),
   VERCEL_ENV: inputDefinition("ordinary configuration", ["environment"], enumeration(["production", "preview", "development"])),
-  ODDS_DATA_SOURCE: inputDefinition("ordinary configuration", ["odds"], enumeration(["live", "fixture"])),
+  ODDS_DATA_SOURCE: inputDefinition("ordinary configuration", ["odds"], enumeration(["live", "fixture", "rehearsal"])),
   ODDS_SUBJECT_HMAC_KEYS: inputDefinition("secret", ["paid-odds"], raw => optionalText(raw) ? parseSubjectKeyring(JSON.parse(raw!)) : undefined),
   ODDS_SUBJECT_MODE: inputDefinition("ordinary configuration", ["paid-odds-mode"], (raw): PaidOddsMode => {
     if (raw === undefined) return "log-only";
@@ -124,6 +125,10 @@ export const serverInputDefinitions = {
     return refuse("invalid");
   }),
   ODDS_SUBJECT_POLICIES: inputDefinition("ordinary configuration", ["paid-odds"], raw => optionalText(raw) ? parseSubjectPolicies(JSON.parse(raw!)) : undefined),
+  REHEARSAL_314_CONFIG: inputDefinition("secret", ["rehearsal-314"], parseRehearsal314),
+  VERCEL_GIT_COMMIT_REF: inputDefinition("ordinary configuration", ["rehearsal-314"], optionalText),
+  VERCEL_GIT_COMMIT_SHA: inputDefinition("ordinary configuration", ["rehearsal-314"], optionalText),
+  VERCEL_REGION: inputDefinition("ordinary configuration", ["rehearsal-314"], optionalText),
   ODDS_API_KEY: inputDefinition("secret", ["live-odds"], token),
   DATABASE_URL: inputDefinition("secret", ["database", "database-presence"], databaseUrl),
   FIREBASE_SERVICE_ACCOUNT_KEY_BASE64: inputDefinition("secret", ["firebase-admin"], serviceAccount),
@@ -174,10 +179,21 @@ export const createServerConfig = (
     if (hosted && !target) refuse("environment-policy");
     return target === "production" || target === "preview" ? target : "local";
   });
+  const rehearsal314 = () => capability("rehearsal-314", () => {
+    const policy = input("REHEARSAL_314_CONFIG");
+    if (environment() !== "preview" || input("VERCEL") !== "1" ||
+        input("VERCEL_GIT_COMMIT_REF") !== REHEARSAL_BRANCH || input("VERCEL_REGION") !== "iad1" ||
+        !policy || input("VERCEL_GIT_COMMIT_SHA") !== policy.artifact ||
+        input("ODDS_DATA_SOURCE") !== "rehearsal" || input("ODDS_SUBJECT_MODE") !== "log-only") {
+      return refuse("environment-policy");
+    }
+    return policy;
+  });
   const odds = () => capability("odds", () => {
     const target = environment();
     const source = input("ODDS_DATA_SOURCE") ?? (target === "production" ? "live" : "fixture");
     if ((target === "production" && source === "fixture") || (target === "preview" && source === "live")) refuse("environment-policy");
+    if (source === "rehearsal") { rehearsal314(); return Object.freeze({ source } as const); }
     return source === "fixture" ? Object.freeze({ source } as const) : Object.freeze({ source, apiKey: input("ODDS_API_KEY") } as const);
   });
   const liveOdds = () => capability("live-odds", () => {
@@ -202,7 +218,7 @@ export const createServerConfig = (
   });
 
   return Object.freeze({
-    environment, odds, liveOdds, firebase,
+    environment, odds, liveOdds, firebase, rehearsal314,
     paidOddsMode: () => capability("paid-odds-mode", () => {
       environment();
       return input("ODDS_SUBJECT_MODE");
@@ -237,6 +253,9 @@ export const createServerConfig = (
         quotaReserve: input("ODDS_COLLECTION_QUOTA_RESERVE"),
       });
     }),
+    // Interactive rehearsal uses the same parsed reserve. Collector entry
+    // points still require liveOdds(), so Preview cannot activate a collector.
+    rehearsalQuotaReserve: () => { rehearsal314(); return input("ODDS_COLLECTION_QUOTA_RESERVE"); },
     collector: () => capability("collector", () => {
       liveOdds();
       return Object.freeze({

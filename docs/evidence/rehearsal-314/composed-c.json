@@ -1,0 +1,114 @@
+{
+  "schema": "rehearsal-314-c-local-v1",
+  "recordedOn": "2026-12-22",
+  "node": "24.18.1",
+  "scope": "Disposable localhost PostgreSQL 18; composed real app pg/cache/admission with synthetic upstream responses; no hosted latency qualification",
+  "fixture": {
+    "subjects": 10000,
+    "storedBuckets": 100000,
+    "within24Hours": 20000,
+    "within1Hour": 10000,
+    "offsetsHours": [
+      0,
+      13,
+      26,
+      39,
+      52,
+      65,
+      78,
+      91,
+      104,
+      117
+    ],
+    "resources": 240,
+    "historyRows": 2880,
+    "keyVersion": "v2",
+    "matchesEstablishedInsertOrderAndCounters": true
+  },
+  "limits": {
+    "admissionShared": 80,
+    "quotaShared": 16,
+    "reportingShared": 1024,
+    "subjectLockShared": 80,
+    "temp": 0
+  },
+  "observations": [
+    {
+      "fixture": "initial dense window; all 100000 buckets within ten minutes",
+      "verdict": "REFUSE",
+      "plans": [
+        {
+          "name": "admission",
+          "shared": 26,
+          "temp": 0
+        },
+        {
+          "name": "quota",
+          "shared": 3,
+          "temp": 0,
+          "indexConfirmed": true
+        },
+        {
+          "name": "reporting",
+          "shared": 2166,
+          "temp": 3776
+        }
+      ],
+      "subjectLock": "not reached"
+    },
+    {
+      "fixture": "owner-approved established distribution",
+      "verdict": "PASS",
+      "plans": [
+        {
+          "name": "admission",
+          "shared": 26,
+          "temp": 0
+        },
+        {
+          "name": "quota",
+          "shared": 3,
+          "temp": 0,
+          "indexConfirmed": true
+        },
+        {
+          "name": "reporting",
+          "shared": 822,
+          "temp": 0
+        },
+        {
+          "name": "subject-lock",
+          "shared": 5,
+          "temp": 0,
+          "indexConfirmed": true
+        }
+      ]
+    }
+  ],
+  "composedTestsPassed": 3,
+  "work": {
+    "seedBatches": 1,
+    "planBatches": 5,
+    "startupSqlOutsideWarm": 2,
+    "leaderRouteSql": 12,
+    "freshRouteSql": 4,
+    "cacheSqlBeforeOdds": 4,
+    "admissionSqlBeforeOdds": 1,
+    "subjectKeysN": 2,
+    "subjectKeysU": 4,
+    "healthAttestationSql": 1,
+    "paidSendsOnOverload": 0,
+    "poolMaximum": 2,
+    "acquisitionCeilingMs": 2000
+  },
+  "externalSdkCalls": 0,
+  "externalFetchCalls": 0,
+  "ownedPoolsClosed": true,
+  "laneTeardownExit": 0,
+  "limitsOfProof": [
+    "The 1024 reporting ceiling qualifies 20000 in-window rows, not 100000 in-window rows.",
+    "Acquisition ceiling applies to each checkout; existing failure telemetry/recovery can take longer for the whole route.",
+    "External Firebase retrieval and real pooler/hosted latency remain untested.",
+    "No reporting SQL, planner settings or work_mem changed."
+  ]
+}
