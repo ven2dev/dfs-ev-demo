@@ -84,10 +84,10 @@ it('stops before SQL on changed metadata; refuses retry without touching the exi
 it('enforces fixed plan work, buffer/temp and index budgets without returning SQL/row data',async()=>{
   const plan=(shared=5,temp=0,index='odds_admission_latest_quota')=>[{Plan:{'Node Type':'Index Scan','Index Name':index,
     'Shared Hit Blocks':shared,'Temp Read Blocks':temp}}];
-  expect(planCounters314(plan(),16,'odds_admission_latest_quota')).toEqual({shared:5,temp:0,indexConfirmed:true});
+  expect(planCounters314(plan(),16,'odds_admission_latest_quota')).toEqual({shared:5,temp:0,tempRead:0,tempWritten:0,indexConfirmed:true});
   expect(()=>planCounters314(plan(17),16)).toThrow('PLAN_BUDGET');expect(()=>planCounters314(plan(5,1),16)).toThrow('PLAN_BUDGET');
   expect(()=>planCounters314(plan(),16,'missing')).toThrow('PLAN_INDEX');
-  const query=vi.fn(async(sql:string)=>sql.startsWith('EXPLAIN')?plan(5,0,sql.includes('FOR UPDATE')?'odds_subject_limits_pkey':'odds_admission_latest_quota'):undefined);
+  const query=vi.fn(async(sql:string)=>sql.startsWith('EXPLAIN')?plan(5,0,sql.includes('FOR UPDATE')?'odds_subject_limits_pkey':'odds_admission_latest_quota'):'4MB');
   const journal=vi.fn();const result=await observePlans314(query,journal,fixture().input.qualification);
   expect(query).toHaveBeenCalledTimes(5);expect(journal).toHaveBeenCalledTimes(5);expect(result.batches).toBe(5);
   expect(JSON.stringify(result)).not.toMatch(/SELECT|synthetic|Index Scan/);
@@ -97,7 +97,7 @@ it('records a hosted reporting miss and continues observations; other plan misse
   const plan=(shared:number,temp=0,index='odds_admission_latest_quota')=>[{Plan:{'Node Type':'Index Scan',
     'Index Name':index,'Shared Hit Blocks':shared,'Temp Read Blocks':temp}}];
   const queryFor=(bad:string)=>vi.fn(async(sql:string)=>{
-    if(!sql.startsWith('EXPLAIN'))return undefined;
+    if(!sql.startsWith('EXPLAIN'))return '4MB';
     if(sql.includes('report_odds_subjects'))return plan(2166,3776);
     if(sql.includes('FOR UPDATE'))return plan(bad==='lock'?81:5,0,'odds_subject_limits_pkey');
     return plan(bad==='other'?81:5);

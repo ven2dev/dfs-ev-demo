@@ -1,0 +1,134 @@
+// Opt-in disposable lane-3 proof. Materialize beside this file as .mjs, run on
+// Node 24.18.1, then remove the materialized copy. No hosted transport is used.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { startDatabaseTestRun } from '../../../packages/db/tooling/tests/startup.mts';
+import { createScratchHarness } from '../../../packages/db/tooling/tests/scratch.mjs';
+import { ensureLegacyPredictiveRoles } from '../../../packages/db/tooling/tests/legacyRoles.ts';
+import { ensureCorpusImporterRole } from '../../../packages/db/tooling/tests/corpusRoles.ts';
+import { commandContext, serviceFiles, removeCredentialCopies, literal } from '../../../packages/db/tooling/scripts/rehearsal/private-command.mjs';
+import { collect, mappedSecurity, securityScript, stable } from '../../../packages/db/tooling/scripts/rehearsal/reconcile.mjs';
+import { restoreAtomic } from '../../../packages/db/tooling/scripts/rehearsal/atomic-restore.mjs';
+import { seed314Sql, reset314Statements } from '../../../packages/db/tooling/scripts/rehearsal/qualification-fixture.mjs';
+import { observePlans314 } from '../../../packages/db/tooling/scripts/rehearsal/plans314.mjs';
+
+assert.equal(process.versions.node,'24.18.1');
+assert.equal(process.env.DB_TEST_LANE,'lane-3');
+const repository=fileURLToPath(new URL('../../../',import.meta.url));
+const directory=fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(),'dfs314-d1-')));fs.chmodSync(directory,0o700);
+const since=new Date().toISOString();
+const lease=await startDatabaseTestRun(process.env), harness=await createScratchHarness(process.env);
+const proof={formatVersion:1,issue:314,checkpoint:'D1',node:process.versions.node,
+  observedOn:'2026-12-28',timingScope:'native restore plus mapped security; excludes source export and reconciliation',
+  accounting:'PostgreSQL statement log records and own submissions; not wire messages',security:[],timings:[],plans:[]};
+const tool=(command,args,options)=>spawn(command,args,options);
+const contexts=[];
+function context(config,label){
+  const dir=fs.mkdtempSync(path.join(directory,label+'-'));fs.chmodSync(dir,0o700);
+  const env=serviceFiles({...config,sqlRole:config.user},dir,{readonly:false,local:true});
+  const file=env.PGSERVICEFILE;
+  let service=fs.readFileSync(file,'utf8').replace('application_name=dfs_ev_314_copy','application_name=dfs314_d1_'+label);
+  service=service.replace(/^options=(.*)$/m,"options=$1 -c log_statement=all -c log_min_duration_statement=0");
+  fs.writeFileSync(file,service,{mode:0o600});
+  const ctx=commandContext(dir,env,{tool,signal:lease.failureSignal});contexts.push({ctx,dir});return {ctx,dir};
+}
+// Docker sends PostgreSQL logs on stderr. Capture both streams without logging
+// private SQL; consume PostgreSQL record headers only, never parse SQL text.
+function logs(){
+  const result=execFileSync(process.execPath,['--input-type=module','-e',
+    "import{spawnSync}from'node:child_process';const r=spawnSync('docker',process.argv.slice(1),{encoding:'utf8',maxBuffer:64*1024*1024});if(r.status)process.exit(r.status);process.stdout.write(r.stdout+r.stderr)",
+    'logs','--since',since,'dfs-ev-demo-test-lane-3-postgres-1'],{encoding:'utf8',maxBuffer:64*1024*1024});
+  return result;
+}
+function records(label){return logs().split('\n').filter(line=>line.includes('dfs314_d1_'+label+' ')&&line.includes('LOG:  statement: '));}
+let originalPrefix;
+try {
+  await harness.withDatabase(async(admin,config)=>{
+    originalPrefix=(await admin.query('SHOW log_line_prefix')).rows[0].log_line_prefix;
+    await admin.query("ALTER SYSTEM SET log_line_prefix = '%m [%p] %a '");await admin.query('SELECT pg_reload_conf()');
+    // Full current schema: baseline and atomic restore alternate, 3 pairs.
+    await ensureLegacyPredictiveRoles(admin);await ensureCorpusImporterRole(admin);
+    await admin.query(fs.readFileSync(new URL('../../../packages/db/schema.sql',import.meta.url),'utf8'));
+    const {ctx:sourceCtx}=context(config,'source');const sourceSql=await sourceCtx.sql();
+    let manifest;
+    try{manifest=await collect(sourceSql,[]);}finally{await sourceSql.close();}
+    const names=[...new Set([...manifest.security,...manifest.defaults,...manifest.extensions]
+      .flatMap(o=>[o.owner,...(o.grants??[]).flatMap(g=>[g.grantor,g.grantee])]).filter(n=>n!=='PUBLIC'))];
+    const mapped=mappedSecurity(manifest,Object.fromEntries(names.map(n=>[n,n])));
+    const archive=path.join(directory,'source.dump');
+    await sourceCtx.run('pg_dump',['--dbname=service=rehearsal','--format=custom','--file='+archive]);
+    fs.chmodSync(archive,0o600);
+    // Import the accepted baseline from Git with only import URLs relocated.
+    let old=execFileSync('git',['show','85ad071:packages/db/tooling/scripts/rehearsal/reconcile.mjs'],{cwd:repository,encoding:'utf8'});
+    for(const name of ['copy-hash-spike.mjs','private-command.mjs'])old=old.replaceAll("'./"+name+"'",JSON.stringify(new URL('../../../packages/db/tooling/scripts/rehearsal/'+name,import.meta.url).href));
+    const baseline=await import('data:text/javascript;base64,'+Buffer.from(old).toString('base64'));
+    for(let round=0;round<3;round++)for(const kind of round%2===0?['baseline','atomic']:['atomic','baseline']){
+      await harness.withDatabase(async(target,targetConfig)=>{
+        const label=kind+round,{ctx,dir}=context(targetConfig,label);const start=performance.now();let submissions=0;
+        if(kind==='baseline'){
+          await ctx.run('pg_restore',['--dbname=service=rehearsal','--no-owner','--no-acl','--single-transaction',archive]);
+          const sql=await ctx.sql();try{await sql.query('BEGIN;');await baseline.applySecurity({query:async(text)=>{submissions++;return sql.query(text);}},mapped);await sql.query('COMMIT;');}finally{await sql.close();}
+        }else{assert.equal((await restoreAtomic(ctx,archive,mapped,dir)).securitySubmissions,2);submissions=2;}
+        const elapsedMs=Math.round(performance.now()-start);
+        const actual=await collect({query:async text=>{const r=await target.query(text);return r.rows.map(row=>Object.values(row)[0]).join('\n');}},[]);
+        assert.equal(stable(mappedSecurity(actual,Object.fromEntries(names.map(n=>[n,n])))),stable(mapped));
+        proof.timings.push({round:round+1,kind,elapsedMs,securitySubmissions:submissions,
+          statementLogRecords:records(label).length});
+      });
+    }
+    proof.sourceCollectionAndDumpStatementLogRecords=records('source').length;
+    // Established reporting fixture; exact insert order and counter variation.
+    for(const name of ['221_shared_odds_cache.sql','223_paid_leader_gcra.sql'])await admin.query(fs.readFileSync(new URL('../../../packages/db/proposals/'+name,import.meta.url),'utf8'));
+    const fixture={run:'ab'.repeat(16),nonce:'ef'.repeat(32),applicationRole:config.user,kickoff:'2030-01-06T18:00:00Z'};
+    await admin.query(seed314Sql(fixture));
+    const distribution=(await admin.query("SELECT count(*)::int AS total,count(*) FILTER(WHERE minute>=statement_timestamp()-interval '24 hours')::int AS daily,count(*) FILTER(WHERE minute>=statement_timestamp()-interval '1 hour')::int AS hourly FROM public.odds_subject_buckets")).rows[0];
+    assert.deepEqual(distribution,{total:100000,daily:20000,hourly:10000});proof.distribution=distribution;
+    for(const memory of ['2MB','4MB']){
+      await admin.query('SET work_mem='+literal(memory));await admin.query('SELECT * FROM public.report_odds_subjects()');
+      for(let round=0;round<3;round++){
+        const result=(await admin.query('EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT * FROM public.report_odds_subjects()')).rows[0]['QUERY PLAN'][0];
+        const p=result.Plan,shared=p['Shared Hit Blocks']+p['Shared Read Blocks'],tempRead=p['Temp Read Blocks']??0,tempWritten=p['Temp Written Blocks']??0;
+        const workMem=(await admin.query('SHOW work_mem')).rows[0].work_mem;
+        assert.ok(shared<=1024);if(memory==='4MB')assert.equal(tempRead+tempWritten,0);else assert.ok(tempRead+tempWritten>0);
+        proof.plans.push({round:round+1,workMem,shared,tempRead,tempWritten,executionMs:result['Execution Time']});
+      }
+    }
+    const {ctx}=context(config,'controls'),session=await ctx.sql();
+    try{
+      await session.query(["SET work_mem='4MB'"]);
+      let controls=0;
+      const observed=await observePlans314(async(text,statements)=>{controls++;return session.query(statements??[text]);},async()=>{},fixture);
+      for(let i=0;i<332;i++){controls++;await session.query(reset314Statements(fixture));}
+      assert.equal(controls,337);assert.equal(observed.batches,5);
+      const entries=records('controls');assert.equal(entries.length,338,'one setup + 337 complete controls');
+      assert.equal(entries.filter(line=>line.includes('BEGIN')).length,333,'one warmup + 332 resets');
+      proof.controls={logical:337,setup:1,statementLogRecords:entries.length,groupedTransactions:333,
+        allPlanWorkMemRecorded:observed.plans.every(p=>p.workMem==='4MB')};
+    }finally{await session.close();}
+  });
+  // Tenfold grants, equal object count: one explicit grant vs ten.
+  for(const grants of [1,10])await harness.withDatabase(async(admin,config)=>{
+    await admin.query('CREATE TABLE public.grant_fixture(id integer)');
+    const roles=['pg_monitor','pg_read_all_settings','pg_read_all_stats','pg_stat_scan_tables','pg_read_server_files','pg_write_server_files','pg_execute_server_program','pg_signal_backend','pg_checkpoint','pg_maintain'];
+    for(const role of roles.slice(0,grants))await admin.query('GRANT SELECT ON public.grant_fixture TO "'+role+'"');
+    const collectVia={query:async text=>(await admin.query(text)).rows.map(row=>Object.values(row)[0]).join('\n')};
+    const manifest=await collect(collectVia,[]);const names=[...new Set(manifest.security.flatMap(o=>[o.owner,...o.grants.flatMap(g=>[g.grantor,g.grantee])]).filter(n=>n!=='PUBLIC'))];
+    const mapping=Object.fromEntries(names.map(n=>[n,n])),mapped=mappedSecurity(manifest,mapping),label='grants'+grants,{ctx}=context(config,label),sql=await ctx.sql();
+    try{await sql.query('BEGIN;');await sql.query(securityScript(mapped));await sql.query('COMMIT;');}finally{await sql.close();}
+    const entries=records(label);assert.equal(entries.filter(line=>line.includes('statement: DO ')).length,2);
+    assert.equal(stable(mappedSecurity(await collect(collectVia,[]),mapping)),stable(mapped));
+    proof.security.push({explicitGrants:grants,securitySubmissions:2,statementLogRecords:entries.length,exactAclVerified:true});
+  });
+  proof.verdict='PASS';
+}finally{
+  // Restore lane logging even when an assertion fails.
+  if(originalPrefix!==undefined)await harness.withDatabase(async admin=>{await admin.query('ALTER SYSTEM SET log_line_prefix = '+literal(originalPrefix));await admin.query('SELECT pg_reload_conf()');});
+  for(const {ctx,dir}of contexts){ctx.close();removeCredentialCopies(dir);}
+  await harness.close();await lease.close();fs.rmSync(directory,{recursive:true,force:true});
+}
+fs.writeFileSync(new URL('./d1-proof.json',import.meta.url),JSON.stringify(proof,null,2)+'\n');
+console.log(JSON.stringify(proof));

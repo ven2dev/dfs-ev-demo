@@ -1,3 +1,4 @@
+import { restoreAtomic } from './atomic-restore.mjs';
 // The same archive is restored twice on the registered disposable localhost
 // PG18 lane. No provider exception is approved: the exception list is empty.
 import fs from 'node:fs';
@@ -6,7 +7,7 @@ import { createScratchHarness } from '../../tests/scratch.mjs';
 import { startDatabaseTestRun } from '../../tests/startup.mts';
 import { parseTestDatabaseUrl } from '../../tests/target.mts';
 import { check, exactKeys, text, commandContext, serviceFiles, removeCredentialCopies, hash } from './private-command.mjs';
-import { metadata, collect, compareManifest, mappedSecurity, checkRoles, applySecurity, schemaText, SESSION_SQL, same } from './reconcile.mjs';
+import { metadata, collect, compareManifest, mappedSecurity, checkRoles, schemaText, SESSION_SQL, same } from './reconcile.mjs';
 
 export function referenceEnvironment(input) {
   exactKeys(input, ['lane','testDatabaseUrl','roleMap']);
@@ -48,10 +49,7 @@ export async function prepareReference({ input, manifest, archive, directory, si
       check(meta.versionNum >= 180000 && meta.versionNum <= 189999, 'TARGET_MAJOR_VERSION');
       same(manifest.serialization, Object.fromEntries(Object.keys(manifest.serialization).map(k => [k,meta[k]])), 'SERIALIZATION_MISMATCH');
       await checkRoles(sql, mapped);
-      await restore(ctx, archive);
-      await sql.query('BEGIN;' + SESSION_SQL);
-      await applySecurity(sql, mapped);
-      await sql.query('COMMIT;');
+      await restoreAtomic(ctx, archive, mapped, dir);
       await sql.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;' + SESSION_SQL);
       const actual = await collect(sql, manifest.externalReferences);
       compareManifest(manifest, actual, input.roleMap);

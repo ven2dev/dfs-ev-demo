@@ -176,7 +176,12 @@ export function commandContext(dir, env, { signal, tool = spawn } = {}) {
           const marker = 'DONE_' + randomBytes(16).toString('hex');
           const result = await new Promise((resolve, reject) => {
             pending = { marker, resolve, reject };
-            child.stdin.write(sql + '\n\\echo ' + marker + '\n');
+            // Caller-supplied statement boundaries only; no SQL parser. psql's
+            // escaped separator buffers each known statement and \g submits
+            // the complete control once, including DO bodies and SQL literals.
+            const command=Array.isArray(sql) ? sql.map(statement=>statement.trimEnd().replace(/;$/, ''))
+              .join('\n\\;\n')+'\n\\g' : sql;
+            child.stdin.write(command + '\n\\echo ' + marker + '\n');
           });
           check(fs.statSync(err).size === 0, 'SQL_DIAGNOSTIC');
           return result;
