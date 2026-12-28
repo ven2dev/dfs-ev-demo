@@ -1,3 +1,4 @@
+import { restoreAtomic } from './atomic-restore.mjs';
 // Reviewable owner commands only; importing makes no connection. Execution
 // still requires the owner's separately approved hosted window and input.
 import fs from 'node:fs';
@@ -8,10 +9,10 @@ import { commandContext, serviceFiles, removeCredentialCopies, privateDirectory,
 import { targetVersion } from './contracts.mjs';
 import { prepareReference, referenceEnvironment } from './reference-restore.mjs';
 import { metadata, collect, schemaDigest, schemaText, archiveSequences, mappedSecurity, checkRoles,
-  applySecurity, compareManifest, jsonRows, same, SESSION_SQL, RELATIONS_SQL } from './reconcile.mjs';
+  compareManifest, jsonRows, same, SESSION_SQL, RELATIONS_SQL } from './reconcile.mjs';
 
 export function commandFingerprint() {
-  const files = ['snapshot-command.mjs', 'private-command.mjs', 'reconcile.mjs', 'reference-restore.mjs', 'contracts.mjs', 'copy-hash-spike.mjs'];
+  const files = ['snapshot-command.mjs', 'private-command.mjs', 'reconcile.mjs','atomic-restore.mjs', 'reference-restore.mjs', 'contracts.mjs', 'copy-hash-spike.mjs'];
   return hash(files.map(name => name + '\0' + fs.readFileSync(new URL(name, import.meta.url), 'utf8')).join('\0'));
 }
 const common = ['formatVersion','stage','ownerApprovedExecution','ownerConfirmedUnsyncedPrivateStorage',
@@ -83,7 +84,7 @@ const codes = new Set(['INPUT_FIELDS','INPUT_JSON','INPUT_STAGE','OWNER_APPROVAL
   'PRIVATE_DIRECTORY_SYMLINK','PRIVATE_DIRECTORY_PERMISSIONS','PRIVATE_STORAGE_LOCATION','PRIVATE_FILE_PERMISSIONS',
   'CONNECTION_INPUT','CONNECTION_OPTIONS','CONNECTION_IDENTITY','CONNECTION_PORT','LOCAL_TARGET','SOURCE_DIRECT_HOST',
   'TARGET_DIRECT_HOST','PROJECT_MAPPING','EXTERNAL_REFERENCE_INVENTORY','TARGET_APPROVAL','ROLE_MAPPING','CONNECTED_IDENTITY',
-  'CONNECTED_READ_ONLY','TARGET_MAJOR_VERSION','SOURCE_SCOPE_CHANGED','CLIENT_VERSION','TOOL_UNCERTAIN','TOOL_DIAGNOSTIC',
+  'CONNECTED_READ_ONLY','TARGET_MAJOR_VERSION','SOURCE_SCOPE_CHANGED','CLIENT_VERSION','TOOL_UNCERTAIN','RESTORE_OUTCOME_UNKNOWN','TOOL_DIAGNOSTIC',
   'SQL_UNCERTAIN','SQL_DIAGNOSTIC','SQL_SESSION','LOCAL_FREE_SPACE','CANONICAL_SIZE_LIMIT','CANONICAL_ROW_LIMIT',
   'ARCHIVE_SEQUENCE_COVERAGE','SNAPSHOT_PIN','TARGET_NOT_EMPTY','SAME_TARGET','SERIALIZATION_MISMATCH',
   'SCHEMA_FORMAT','SCHEMA_MISMATCH','STRUCTURE_MISMATCH','FIXED_POINT_MISMATCH','RELATION_MISMATCH','ROW_MISMATCH','SEQUENCE_MISMATCH','EXTERNAL_REFERENCE_MISMATCH',
@@ -93,7 +94,8 @@ function emitReceipt(receipt, emit) {
   // Construct fixed public fields. Neither supplied keys nor exception messages
   // nor private identifiers/hashes are ever copied into this projection.
   const value = { issue: 314, stage: receipt.stage, verdict: receipt.verdict, code: receipt.code,
-    cleanupRequired: receipt.cleanupRequired, elapsedMs: receipt.elapsedMs };
+    cleanupRequired: receipt.cleanupRequired, elapsedMs: receipt.elapsedMs,
+    ...(receipt.code === 'RESTORE_OUTCOME_UNKNOWN' ? {restoreOutcome:'UNKNOWN'} : {}) };
   if (receipt.verdict === 'PASS') {
     value.serverVersion = '18.x';
     value.counts = receipt.counts;
@@ -214,18 +216,14 @@ export async function runRestore({ inputPath, local, signal, tool, space = freeB
     const restoreStart = performance.now();
     // One worker and one transaction; no --clean, --create or retry. A partial
     // or timed-out operation remains STOP even if the client cannot see rollback.
-    await ctx.run('pg_restore', ['--no-password','--dbname=service=rehearsal','--single-transaction',
-      '--exit-on-error','--no-owner','--no-acl', archive]);
+    const restoreWork = await restoreAtomic(ctx, archive, mapped, dir);
     const restoreMs = Math.round(performance.now() - restoreStart);
-    await sql.query('BEGIN;\n' + SESSION_SQL);
-    try { await applySecurity(sql, mapped); await sql.query('COMMIT;'); }
-    catch (error) { try { await sql.query('ROLLBACK;'); } catch {} throw error; }
     const verifyStart = performance.now();
     await sql.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n' + SESSION_SQL);
     const actual = await verifyCopy(sql, ctx, manifest, input.roleMap, reference);
     await sql.query('COMMIT;');
     jsonWrite(path.join(dir,'target-manifest.json'), { ...actual, version: meta.version });
-    receipt.work = { target: ctx.metrics(), reference: reference.work };
+    receipt.work = { target: ctx.metrics(), reference: reference.work, restore: restoreWork };
     receipt.verdict = 'PASS'; receipt.code = 'COMPLETE'; receipt.cleanupRequired = false;
     receipt.counts = { tables: actual.tables.length, sequences: actual.sequences.length,
       rows: actual.tables.reduce((a,t) => a+t.rows,0), externalReferenceSets: actual.external.length,

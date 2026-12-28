@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { check } from './private-command.mjs';
 import { capacity314 } from './capacity.ts';
 import { verifyBindingMetadata } from './binding-proof.mjs';
-import { reset314Sql, fixtureIdentity } from './qualification-fixture.mjs';
+import { reset314Sql, reset314Statements, fixtureIdentity } from './qualification-fixture.mjs';
 
 export const MATRIX314 = Object.freeze({ rounds: 3, leaders: 1000, concurrency: 20,
   modes: ['N','U'], hardMs: 90, p95Ms: 63, plannedWaves: 50, extraWaves: 5,
@@ -150,7 +150,7 @@ export async function stage2Matrix314(input, { journal, metadata, attest, readin
   const wave = async (mode, round, waveIndex, kind) => {
     checkClock();
     await journal({ state:'CONTROL_RESERVED', sequence:sequence++, operation:'targeted-reset', batches:1 });
-    await query(reset314Sql(input));
+    await query(reset314Sql(input),reset314Statements(input));
     const planned = Array.from({length:20},(_,i)=>({ sequence:sequence++, kind, mode, round, wave:waveIndex,
       deployment:i%2, index:round*1000+waveIndex*20+i }));
     await journal({state:'WAVE_RESERVED', attempts:planned});

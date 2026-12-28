@@ -1,0 +1,131 @@
+{
+  "formatVersion": 1,
+  "issue": 314,
+  "checkpoint": "D1",
+  "node": "24.18.1",
+  "observedOn": "2026-12-28",
+  "timingScope": "native restore plus mapped security; excludes source export and reconciliation",
+  "accounting": "PostgreSQL statement log records and own submissions; not wire messages",
+  "security": [
+    {
+      "explicitGrants": 1,
+      "securitySubmissions": 2,
+      "statementLogRecords": 4,
+      "exactAclVerified": true
+    },
+    {
+      "explicitGrants": 10,
+      "securitySubmissions": 2,
+      "statementLogRecords": 4,
+      "exactAclVerified": true
+    }
+  ],
+  "timings": [
+    {
+      "round": 1,
+      "kind": "baseline",
+      "elapsedMs": 1993,
+      "securitySubmissions": 1623,
+      "statementLogRecords": 5167
+    },
+    {
+      "round": 1,
+      "kind": "atomic",
+      "elapsedMs": 1283,
+      "securitySubmissions": 2,
+      "statementLogRecords": 569
+    },
+    {
+      "round": 2,
+      "kind": "atomic",
+      "elapsedMs": 1074,
+      "securitySubmissions": 2,
+      "statementLogRecords": 569
+    },
+    {
+      "round": 2,
+      "kind": "baseline",
+      "elapsedMs": 2005,
+      "securitySubmissions": 1623,
+      "statementLogRecords": 5167
+    },
+    {
+      "round": 3,
+      "kind": "baseline",
+      "elapsedMs": 1969,
+      "securitySubmissions": 1623,
+      "statementLogRecords": 5167
+    },
+    {
+      "round": 3,
+      "kind": "atomic",
+      "elapsedMs": 1133,
+      "securitySubmissions": 2,
+      "statementLogRecords": 569
+    }
+  ],
+  "plans": [
+    {
+      "round": 1,
+      "workMem": "2MB",
+      "shared": 821,
+      "tempRead": 625,
+      "tempWritten": 626,
+      "executionMs": 74.903
+    },
+    {
+      "round": 2,
+      "workMem": "2MB",
+      "shared": 821,
+      "tempRead": 625,
+      "tempWritten": 626,
+      "executionMs": 85.333
+    },
+    {
+      "round": 3,
+      "workMem": "2MB",
+      "shared": 821,
+      "tempRead": 625,
+      "tempWritten": 626,
+      "executionMs": 72.256
+    },
+    {
+      "round": 1,
+      "workMem": "4MB",
+      "shared": 821,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "executionMs": 66.126
+    },
+    {
+      "round": 2,
+      "workMem": "4MB",
+      "shared": 821,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "executionMs": 65.988
+    },
+    {
+      "round": 3,
+      "workMem": "4MB",
+      "shared": 821,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "executionMs": 65.104
+    }
+  ],
+  "sourceCollectionAndDumpStatementLogRecords": 287,
+  "distribution": {
+    "total": 100000,
+    "daily": 20000,
+    "hourly": 10000
+  },
+  "controls": {
+    "logical": 337,
+    "setup": 1,
+    "statementLogRecords": 338,
+    "groupedTransactions": 333,
+    "allPlanWorkMemRecorded": true
+  },
+  "verdict": "PASS"
+}

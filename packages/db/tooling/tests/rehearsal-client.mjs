@@ -12,10 +12,18 @@ const service=fs.readFileSync(process.env.PGSERVICEFILE,'utf8');
 const database=service.match(/^dbname=(dfs_ev_test_[a-f0-9]{20})$/m)?.[1];
 if(!database) throw Error('TEST_DATABASE');
 const args=original.map(a=>a==='--dbname=service=rehearsal'?'--dbname='+database:a);
+const inputFiles = name==='psql' ? args.filter(a=>a.startsWith('--file=')).map(a=>a.slice(7)) : [];
+if(inputFiles.length) {
+  for(let i=args.length-1;i>=0;i--) if(args[i].startsWith('--file=')) args.splice(i,1);
+  args.push('--file=-');
+}
 const outputIndex=args.findIndex(a=>a.startsWith('--file=')&&a!=='--file=-');
-const output=outputIndex<0?undefined:args.splice(outputIndex,1)[0].slice(7);
+const output=outputIndex<0 || name==='psql'?undefined:args.splice(outputIndex,1)[0].slice(7);
 let archive;
 if(name==='pg_restore'&&args.at(-1)&&!args.at(-1).startsWith('-')) archive=args.pop();
+// pg_restore requires an explicit output destination when generating SQL.
+// Host output is redirected below; stdout is the container-side destination.
+if(output && name==='pg_restore') args.push('--file=-');
 // Owner files contain only generated synthetic fixtures here. Stream archives
 // across docker exec, without copying or leaving private files in the container.
 const fd=output?fs.openSync(output,'wx',0o600):undefined;
@@ -27,6 +35,7 @@ const child=spawn(docker,['exec','--interactive',lane.project+'-postgres-1','env
   {stdio:['pipe',fd??'inherit','inherit']});
 child.on('error',()=>{process.exitCode=1;});
 if(archive) fs.createReadStream(archive).pipe(child.stdin);
+else if(inputFiles.length) child.stdin.end(Buffer.concat(inputFiles.flatMap(file=>[fs.readFileSync(file),Buffer.from('\n')])));
 else process.stdin.pipe(child.stdin);
 child.stdin.on('error',()=>{});
 child.once('close',code=>{if(fd!==undefined)fs.closeSync(fd);process.exitCode=code??1;});

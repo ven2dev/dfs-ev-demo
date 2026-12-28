@@ -35,11 +35,15 @@ export function planCounters314(raw, limit, requiredIndex, enforceBudget = true)
   };
   visit(plan);
   check(!requiredIndex || indexes.includes(requiredIndex),'PLAN_INDEX');
-  return {shared,temp,...(requiredIndex ? {indexConfirmed:true} : {})};
+  return {shared,temp,tempRead:counter('Temp Read Blocks'),tempWritten:counter('Temp Written Blocks'),...(requiredIndex ? {indexConfirmed:true} : {})};
 }
 export async function observePlans314(query, journal, fixture, { hosted = false } = {}) {
   await journal({state:'CONTROL_RESERVED',operation:'plan-warmup',batches:1});
-  await query('BEGIN; SET LOCAL statement_timeout=30000; '+guard314Sql(fixture)+'\n'+admission+';\n'+quota+';\n'+reporting+'; COMMIT;');
+  const statements=['BEGIN','SET LOCAL statement_timeout=30000',guard314Sql(fixture),admission,quota,reporting,
+    'COMMIT', "SELECT current_setting('work_mem')"];
+  const warmup=await query(statements.join(';\n')+';',statements);
+  const workMem=String(warmup).trim().split('\n').at(-1);
+  check(/^[0-9]+(?:B|kB|MB|GB)$/.test(workMem),'PLAN_WORK_MEM');
   const result=[];
   for(const plan of PLANS314){
     await journal({state:'CONTROL_RESERVED',operation:'explain-'+plan.name,batches:1});
@@ -48,7 +52,7 @@ export async function observePlans314(query, journal, fixture, { hosted = false 
     // observations flag review without throwing away the latency matrix.
     // Admission, quota, PK-index and format checks remain fail-stop everywhere.
     const counters = planCounters314(raw, plan.shared, plan.index, !(hosted && plan.name === 'reporting'));
-    result.push({name:plan.name,...counters,budgetPass:counters.shared<=plan.shared && counters.temp===0});
+    result.push({name:plan.name,workMem,...counters,budgetPass:counters.shared<=plan.shared && counters.temp===0});
   }
   return {batches:5,plans:result,ownerReviewRequired:result.some(plan=>!plan.budgetPass)};
 }

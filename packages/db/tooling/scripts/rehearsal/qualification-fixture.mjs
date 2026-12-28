@@ -128,18 +128,20 @@ export function seed314Sql(input) {
   COMMIT;`;
 }
 
-export function reset314Sql(input) {
+export function reset314Statements(input) {
   fixtureIdentity(input);
-  // One guarded control batch outside the sample clock, never a global reset.
-  // Retain full payloads and mark only the 240 run-owned keys stale.
-  return `BEGIN; SET LOCAL statement_timeout='30s'; ${guard314Sql(input)}
-    UPDATE public.event_market_odds_cache SET fetched_at='epoch',refresh_owner=NULL,
+  // Explicit top-level boundaries keep the psql control one submission without
+  // parsing or replacing semicolons in function bodies, literals or identifiers.
+  return ['BEGIN', "SET LOCAL statement_timeout='30s'", guard314Sql(input),
+    `UPDATE public.event_market_odds_cache SET fetched_at='epoch',refresh_owner=NULL,
       refresh_lease_until=NULL,refresh_claimed_at=NULL
       WHERE event_id IN (SELECT 'rehearsal-314-'||i FROM generate_series(0,19) i)
-        AND market_key IN (${keys314.map(literal).join(',')});
-    DELETE FROM public.live_prop_inputs_cache WHERE event_id IN
-      (SELECT 'rehearsal-314-'||i FROM generate_series(0,19) i);
-    COMMIT;`;
+        AND market_key IN (${keys314.map(literal).join(',')})`,
+    `DELETE FROM public.live_prop_inputs_cache WHERE event_id IN
+      (SELECT 'rehearsal-314-'||i FROM generate_series(0,19) i)`, 'COMMIT'];
+}
+export function reset314Sql(input) {
+  return reset314Statements(input).join(';\n')+';';
 }
 
 export async function seed314(sql, input) {

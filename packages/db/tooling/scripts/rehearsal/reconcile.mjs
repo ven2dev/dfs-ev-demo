@@ -223,36 +223,48 @@ export async function checkRoles(sql, mapped) {
 const granteeSql = name => name === 'PUBLIC' ? 'PUBLIC' : ident(name);
 const privilege = value => { check(/^[A-Z ]+$/.test(value), 'ACL_PRIVILEGE'); return value; };
 const targetObject = o => o.kind === 'COLUMN' ? `TABLE ${o.identity}` : `${o.kind} ${o.identity}`;
-export async function applySecurity(sql, expected) {
-  // Ownership is applied before grants, including PUBLIC schema ownership. No
-  // source/target role is invented, created or silently omitted by this command.
+// Two server submissions regardless of object/grant count. PostgreSQL executes
+// dynamic DDL inside the surrounding native restore transaction; no SQL parser
+// or protocol observer is involved.
+export function securityScript(expected) {
+  const execute = command => `EXECUTE ${literal(command)};`;
+  const block = body => `DO ${literal(body)};\n`;
   const order = ['SCHEMA','TYPE','ROUTINE','TABLE','SEQUENCE'];
-  for (const o of expected.security.filter(o => o.kind !== 'COLUMN').sort((a,b) => order.indexOf(a.kind)-order.indexOf(b.kind))) {
-    await sql.query(`ALTER ${o.kind} ${o.identity} OWNER TO ${ident(o.owner)};`);
-  }
-  const actual = jsonRows(await sql.query(SECURITY_SQL));
+  const owners = expected.security.filter(o => o.kind !== 'COLUMN')
+    .sort((a,b) => order.indexOf(a.kind)-order.indexOf(b.kind))
+    .map(o => execute(`ALTER ${o.kind} ${o.identity} OWNER TO ${ident(o.owner)}`));
+  const commands = [];
   for (const o of expected.security) {
-    const before = actual.find(a => a.kind === o.kind && a.identity === o.identity && a.column === o.column);
-    check(before, 'SECURITY_OBJECT_MISSING');
     const suffix = o.column ? ` (${ident(o.column)})` : '';
-    for (const name of new Set(['PUBLIC', ...before.grants.map(g => g.grantee)])) {
-      await sql.query(`SET LOCAL ROLE ${ident(o.owner)}; REVOKE ALL PRIVILEGES${suffix} ON ${targetObject(o)} FROM ${granteeSql(name)}; RESET ROLE;`);
-    }
-    // Grantors other than the owner can depend on earlier WITH GRANT OPTION.
-    // Order owner grants first; a failed SQL command is never retried.
-    const ordered = [...o.grants].sort((a,b) => Number(b.grantor === o.owner) - Number(a.grantor === o.owner));
-    for (const g of ordered) await sql.query(`SET LOCAL ROLE ${ident(g.grantor)}; GRANT ${privilege(g.privilege)}${suffix} ON ${targetObject(o)} TO ${granteeSql(g.grantee)}${g.grantable ? ' WITH GRANT OPTION' : ''}; RESET ROLE;`);
+    commands.push(`SELECT value INTO obj FROM jsonb_array_elements(actual) WHERE value->>'kind'=${literal(o.kind)}
+      AND value->>'identity'=${literal(o.identity)} AND (value->>'column') IS NOT DISTINCT FROM ${o.column === null ? 'NULL' : literal(o.column)};
+      IF obj IS NULL THEN RAISE EXCEPTION 'SECURITY_OBJECT_MISSING'; END IF;`,
+    execute(`SET LOCAL ROLE ${ident(o.owner)}`),
+    `FOR who IN SELECT DISTINCT name FROM (SELECT 'PUBLIC' AS name UNION ALL
+       SELECT value->>'grantee' FROM jsonb_array_elements(obj->'grants')) names LOOP
+       EXECUTE ${literal(`REVOKE ALL PRIVILEGES${suffix} ON ${targetObject(o)} FROM `)} || CASE WHEN who='PUBLIC' THEN 'PUBLIC' ELSE quote_ident(who) END;
+     END LOOP;`, execute('RESET ROLE'));
+    const ordered = [...o.grants].sort((a,b) => Number(b.grantor === o.owner)-Number(a.grantor === o.owner));
+    for (const g of ordered) commands.push(execute(`SET LOCAL ROLE ${ident(g.grantor)}`),
+      execute(`GRANT ${privilege(g.privilege)}${suffix} ON ${targetObject(o)} TO ${granteeSql(g.grantee)}${g.grantable ? ' WITH GRANT OPTION' : ''}`), execute('RESET ROLE'));
   }
-  const objectKinds = { r: 'TABLES', S: 'SEQUENCES', f: 'FUNCTIONS', T: 'TYPES', n: 'SCHEMAS' };
+  const objectKinds = { r:'TABLES', S:'SEQUENCES', f:'FUNCTIONS', T:'TYPES', n:'SCHEMAS' };
   for (const o of expected.defaults) {
     check(objectKinds[o.kind], 'DEFAULT_ACL_KIND');
-    const prefix = `ALTER DEFAULT PRIVILEGES FOR ROLE ${ident(o.owner)}${o.schema ? ' IN SCHEMA ' + ident(o.schema) : ''}`;
-    await sql.query(`${prefix} REVOKE ALL ON ${objectKinds[o.kind]} FROM PUBLIC;`);
+    const prefix = `ALTER DEFAULT PRIVILEGES FOR ROLE ${ident(o.owner)}${o.schema ? ' IN SCHEMA '+ident(o.schema) : ''}`;
+    commands.push(execute(`${prefix} REVOKE ALL ON ${objectKinds[o.kind]} FROM PUBLIC`));
     for (const g of o.grants) {
       check(g.grantor === o.owner, 'DEFAULT_ACL_GRANTOR');
-      await sql.query(`${prefix} GRANT ${privilege(g.privilege)} ON ${objectKinds[o.kind]} TO ${granteeSql(g.grantee)}${g.grantable ? ' WITH GRANT OPTION' : ''};`);
+      commands.push(execute(`${prefix} GRANT ${privilege(g.privilege)} ON ${objectKinds[o.kind]} TO ${granteeSql(g.grantee)}${g.grantable ? ' WITH GRANT OPTION' : ''}`));
     }
   }
+  return block(`BEGIN ${owners.join('\n')} END`)
+    + block(`DECLARE actual jsonb; obj jsonb; who text; BEGIN
+      SELECT jsonb_agg(value::jsonb) INTO actual FROM (${SECURITY_SQL.slice(0,-1)}) inventory(value);
+      ${commands.join('\n')} END`);
+}
+export async function applySecurity(sql, expected) {
+  await sql.query(securityScript(expected));
 }
 
 export function compareManifest(expected, actual, mapping) {

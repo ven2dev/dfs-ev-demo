@@ -278,8 +278,8 @@ permitted: those alternatives would weaken secret handling or expose credentials
 Keyed fingerprints, keys, provider IDs/timestamps and raw attestations stay
 private; public receipts remain allowlisted and value-free. These are A contract
 requirements, not a claim that C/D or hosted verification has run. The existing
-22-action flow still has 18 outstanding slots; integrate these checks into its
-existing setup/Preview/Stage 2 commands and review the executable count in D.
+22-action count was provisional. The D dashboard amendment below replaces it
+with 30 deliberate owner stages, including two separate database deletions.
 
 Official sources:
 
@@ -299,12 +299,13 @@ Official sources:
 
 B's candidate supplies real snapshot/restore/parity commands and local PostgreSQL type,
 duplicate, sequence, schema, ACL and refusal proofs. C supplies protected Preview
-mode, capacity planning and N/U qualification; D supplies provision/cleanup and
+mode, capacity planning and N/U qualification; D supplies dashboard checklists, Vercel cleanup and
 the full offline owner flow. The owner approved B with a hard three-hour cap
 and approved its commit on 2026-12-21. C was authorized on 2026-12-22 with a
 five-active-hour cap; the 2026-12-23 owner correction raises its cumulative cap
 to 360 active minutes and permits up to 60 additional minutes for those fixes.
-D is not authorized and needs a refreshed estimate after C.
+C is accepted at tooling `85ad071` and rehearsal `3f5fcfd`. Only D1 is now
+authorized, local only, at most 90 active minutes; D2–D4 need separate approval.
 The approved Secret proof must be implemented and tested in C/D before
 hosted readiness is claimed. The source-pin/evidence files record A's
 limited proof; no hosted success is inferred from synthetic tests.
@@ -319,7 +320,7 @@ Hosted readiness is not claimed.
 
 ### D work-budget target: batch ownership and grant application
 
-Owner finding, 2026-12-21: `applySecurity` in `reconcile.mjs` currently submits
+Owner finding, 2026-12-21: B's `applySecurity` in `reconcile.mjs` submitted
 one SQL batch for each ownership/privilege operation. The current-schema proof
 uses **1,711 total target batches**; at hosted round-trip latency this is roughly
 two minutes, inside #315's write freeze. Local elapsed times do not qualify that
@@ -394,7 +395,7 @@ instrumentation and route bundles: startup checks rerun in the first route
 requests, and each instance can own two pools. Counting both pools prevents
 understating connection demand; no global shared pool is introduced.
 Planned clients are at most 70% of `max_client_conn`: 100 and 200 refuse;
-242 refuses and the minimum integer 243 passes. The proposed value is **250**. The pool maximum remains **2**, unchanged.
+242 refuses and the minimum integer 243 passes. The owner-observed frontend limit is **400** (superseding proposed 250). The pool maximum remains **2**, unchanged.
 The owner supplies typed,
 observed `max_client_conn`, aggregate server connections, backend reserves and
 `max_connections` before hosted approval. Missing facts block hosted approval,
@@ -404,13 +405,113 @@ this bounds damage when the planning assumptions are exceeded. Qualification
 against the real pooler is outside timing samples and records its actual refusal
 error privately, without assuming PostgreSQL SQLSTATE. #315 requires an
 owner-reaching connection-use alert before cutover, sized for this two-pool
-170-client plan and proposed 250-client frontend limit. D carries these same
+170-client plan and owner-observed 400-client frontend limit. D carries these same
 numbers into readiness and the #315 handoff.
+
+### D dashboard and accounting amendment (owner approved; recorded 2026-12-28)
+
+PlanetScale database creation, configuration and deletion are owner dashboard
+checklists. There is no PlanetScale API token, provisioning/deletion command or
+PlanetScale resource journal. The revised draft counts **30 owner stages**, not
+22: manual private edits, resource settings, reviews and two database deletions
+are explicit. A stage can contain several dashboard clicks. The Vercel journal
+is limited to two protected deployments and two exact-branch Secret bindings;
+it never replaces or deletes shared Preview values. The final execution sheet
+and commands remain later D work, with no hosted authority in D1.
+
+Owner-observed PS-5 defaults: max_client_conn 400; default_pool_size 20;
+reserve_pool_size 0; one PgBouncer process; max_db_connections 0;
+max_connections 25 (configurable range 25–50); work_mem 2 MB. Keep frontend
+capacity **400**, above the **243** minimum for **170** planned clients at 70%.
+The app's pool maximum stays 2. Proposed 250 is superseded, not a new target.
+
+Proposed rehearsal settings, pending owner test, are **max_connections 50,
+max_db_connections 20, work_mem 4 MB**. The first check after each database is
+created is its actual limits. Before any restore, seed or deployment the owner
+sets and re-reads the settings. Later D commands will independently verify major
+18 (180000–189999), target identity, max_connections and work_mem by SQL; the
+full settings preflight remains unimplemented in D1. Exact
+patch stays private; public output is 18.x. An incompatible or uncertain result
+stops forward work and asks the owner to delete the targets, preventing an
+underprovisioned or wrong-target run.
+
+Server reservations are **20 pooled +2 direct restore/verify +2 readiness/control
++1 owner admin +P provider =25+P ≤50**. Provider share P remains UNKNOWN until
+observed/confirmed; do not infer it from the configurable maximum. Both settings
+and reserve are hosted approval gates. The pooler overload proof uses up to 400
+admitted frontends plus one refusal attempt, outside timing and separate from
+the held-backend test. Record the real pooler's refusal error and recovery;
+do not assume PostgreSQL's error. These settings and the owner-reaching
+connection-use alert are **#315 review items, not approved Production values**.
+
+**Accounting:** own-command submissions have hard caps; PostgreSQL statement
+logging locally provides grouping evidence, not wire-message counts. Native
+pg_dump/restore work has recorded local log counts and a 900-second command
+deadline, not a claimed proven hosted maximum. Stage 2 still has at most 337
+logical controls. Known statement arrays use psql's escaped separator and one
+buffer submission; no SQL parser or protocol observer is added. The local proof
+observes exactly 337 control log records plus one work_mem setup record, with
+333 grouped transactions (one warm-up and 332 resets). Every plan records
+work_mem. Later D readiness/cleanup/account orchestration remains unimplemented.
+
+### D1 local result (candidate, before owner commit review)
+
+Pattern: native logical restore followed by mapped security **inside the same
+psql single transaction**. pg_restore renders private native DDL/COPY SQL;
+psql executes that and the mapped security script with ON_ERROR_STOP. Ownership
+and ACL/default-ACL application use two server DO statements regardless of
+grant count. This follows PostgreSQL transaction semantics and preserves the
+native COPY path. Reject separate data/security commits (late ACL failure
+would leave data), a custom archive loader (semantic risk), and protocol parsing
+(unnecessary maintenance and no hosted TLS proof).
+
+`d1-proof.json` and its adjacent opt-in source record the local results. On the
+64-table/5-sequence current-schema integration fixture, target wrappers drop
+from **1,711 to 86** and reference wrappers to 85; source remains 143. The
+deterministic target allowance is tables + sequences + mapped roles +20, with
+security fixed at two submissions. Those wrapper counts exclude native restore
+statements and are not all-in wire counts. One versus ten explicit grants on
+the same objects produces two security statements in each case and exact ACL
+parity. Local logs for the repeated restore/security timing fixture record
+**5,167 baseline versus 569 candidate records**; collection plus source dump
+records 287 separately.
+
+Three interleaved native-restore-plus-security pairs, milliseconds: baseline
+1,993/2,005/1,969; candidate 1,283/1,074/1,133. Each pair improves by more than
+30%. Timing excludes source export and subsequent reconciliation; do not quote
+it as end-to-end copy time. Removing 1,621 separate security submissions gives
+an estimated delay reduction of 32.42/81.05/129.68 seconds at assumed
+20/50/80 ms RTT respectively, not a hosted measurement. #315 still receives
+measured hosted restore, verification and total time from a separately approved
+run; no local timing substitutes for that gate.
+
+Late security failure rolls back all native objects. Interrupted restore also
+leaves zero objects. A deliberately lost acknowledgement after COMMIT reports
+STOP with restore outcome **UNKNOWN**, even when eight restored objects remain;
+it never infers success or permits retry. Same-archive local reference restore,
+source/reference structural inventory, exact target/reference schema and second
+scratch fixed point remain enforced. Existing negative probes still refuse
+altered CHECK, missing/extra constraints, indexes, functions, grants/extensions,
+NOT NULL, function body, row/table, sequence/default ACL and damaged archives.
+
+Reporting uses the unchanged 100,000/20,000/10,000 fixture. Actual local shared
+blocks are **821** at both settings (reviewer's prior run: 822). At **2 MB**,
+temp reads/writes are **625/626**, so the zero-temp target fails as expected;
+at **4 MB** both are zero. Three timings are 74.903/85.333/72.256 ms at 2 MB
+and 66.126/65.988/65.104 ms at 4 MB. The spill evidence stays retained and the
+1,024-shared/zero-temp limits are unchanged. No hosted readiness is claimed.
+
+The revised draft uses a proposed $5 cap, pending approval. A complete maximum
+cost is still UNKNOWN until account billing quantities, storage/retention,
+source usage and cancellation tails are bounded; low compute cost alone does
+not prove that cap. No spending is authorized. D2–D4 need separate estimates
+and owner authorization after review of this candidate.
 
 ### C SQL-batch budgets (set before implementation)
 
-A batch means a submitted query/transaction-control round trip, not a statement
-inside a single submission. No C setup/reset operation is per-row or per-grant.
+A batch means one own-command query/control submission, not each statement
+inside it. Local statement logs demonstrate grouping; they are not a wire-message
+counter or a proven hosted round-trip maximum. No C setup/reset operation is per-row or per-grant.
 These budgets preserve the existing hot path; D's security batching is separate.
 
 | Operation | Budget and reason |
@@ -449,7 +550,8 @@ values, so adding this input cannot let private bindings into disposable suites.
 Retained failed dense-window observation: C's initial seed put all 100,000 rows
 within ten minutes and measured **2,166 shared blocks / 3,776 temp blocks**,
 against the unchanged limits. That workload is not claimed to meet the ceiling.
-The reporting SQL, planner settings and work_mem are unchanged. Local/CI plan
+The reporting SQL and fixture remain unchanged. D1 separately observes both
+2 MB and 4 MB work_mem below, without changing the assertions. Local/CI plan
 assertions still refuse any miss. Hosted reporting observations retain the
 counters and require owner review on a miss while completing/retaining the
 latency samples. Admission, quota and subject-lock misses still stop the hosted
@@ -460,9 +562,9 @@ latency matrix plus reporting miss returns REVIEW, not an unqualified PASS.
 ### C Stage 2 command contract (execution still awaits D)
 
 C implements the Stage 2 owner command and offline preflight; it does not
-provision, seed, deploy or clean up resources. D remains unapproved and supplies
-those lifecycle commands and the full execution sheet. The approved 22-action
-flow is unchanged; C's local checks add no owner action. No hosted invocation
+provision, seed, deploy or clean up resources. Only D1 is approved; later D
+increments supply those lifecycle commands and the full execution sheet. The
+dashboard amendment below supersedes the historical 22-action count. No hosted invocation
 is authorized by the example below.
 
 After D and separate hosted approval, the Stage 2 action is one owner command:
@@ -490,7 +592,7 @@ current_user and the target-only sentinel in one SELECT before control SQL
 opens. A changed/missing/wrong-branch binding, role, sentinel or artifact refuses
 before timing samples. Maintenance credentials are excluded from Stage 2 input.
 
-The example shows proposed `max_client_conn` 250 with owner confirmation false
+The example shows owner-observed `max_client_conn` 400 with owner confirmation false
 and the other observed limits unset. It remains BLOCKED with zero calls until
 the owner confirms the actual limits. The proposal is not an observed fact. The pinned pool-readiness receipt also
 comes from the later

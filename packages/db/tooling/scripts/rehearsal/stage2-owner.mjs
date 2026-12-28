@@ -129,9 +129,9 @@ export async function runStage2Owner314({inputPath,validateOnly=false,signal,fet
         readiness:async()=>{
           context=commandContext(directory,serviceFiles(preflight.connection,directory,{readonly:false}),{signal:combined});
           session=await context.sql();
-          plans=await observePlans314(sql=>session.query(sql),journal,input.qualification,{hosted:true});return ready;
+          plans=await observePlans314((sql,statements)=>session.query(statements??[sql]),journal,input.qualification,{hosted:true});return ready;
         },
-        query:sql=>session.query(sql),
+        query:(sql,statements)=>session.query(statements??[sql]),
         attempt:args=>httpAttempt314({...args,fetcher,signal:combined}),
       });
       jsonWrite(path.join(directory,'result.json'),{matrix,plans,reservedRequests,reservedBatches});

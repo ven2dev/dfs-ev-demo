@@ -76,7 +76,9 @@ test('314 real PG18 source and restore preserve complete synthetic copy', { time
           local: { config: targetConfig, assertTarget: harness.assertTarget }, signal: lease.failureSignal,tool:fixtureTool,
           emit: line => emitted.push(line) });
         assert.equal(restored.verdict, 'PASS', restored.code);
-        assert.deepEqual(restored.work,{target:{processes:6,queries:105},reference:{processes:7,queries:104}});
+        assert.equal(restored.work.restore.securitySubmissions,2);
+        assert.ok(restored.work.target.queries <= 30);
+        assert.ok(restored.work.reference.queries <= 30);
         assert.equal(restored.private.reference.fixedPoint,true);
         assert.deepEqual(restored.private.reference.providerExceptions,[]);
         t.diagnostic(JSON.stringify({ fixture: 'synthetic-2MiB', source: snapshot.work, copy: restored.work, counts: restored.counts, timingsMs: restored.timingsMs }));
@@ -155,7 +157,7 @@ test('314 real PG18 source and restore preserve complete synthetic copy', { time
       const names = new Set([...manifest.security,...manifest.defaults,...manifest.extensions]
         .flatMap(o=>[o.owner,...(o.grants??[]).flatMap(g=>[g.grantor,g.grantee])]).filter(n=>n!=='PUBLIC'));
       const roleMap=Object.fromEntries([...names].map(n=>[n,n]));
-      for(const mode of ['partial','interrupted']) await harness.withDatabase(async(target,targetConfig)=>{
+      for(const mode of ['partial','interrupted','late-security','commit-ack-lost']) await harness.withDatabase(async(target,targetConfig)=>{
         let pins=snapshot.private;
         if(mode==='partial') {
           const dir=fs.mkdtempSync(path.join(root,'damaged-'));fs.chmodSync(dir,0o700);
@@ -171,6 +173,14 @@ test('314 real PG18 source and restore preserve complete synthetic copy', { time
         const tool=(command,args,options)=>{
           if(args.includes('--single-transaction') && fs.readFileSync(options.env.PGSERVICEFILE,'utf8').includes('dbname='+targetConfig.database+'\n')) {
             imports++;
+            if(mode==='late-security' || mode==='commit-ack-lost') {
+              const security=args.find(a=>a.endsWith('mapped-security.sql')).slice(7);
+              // Fault injection only: fail after all native/security work, or
+              // commit then sever the backend before the normal success exit.
+              fs.appendFileSync(security, mode==='late-security'
+                ? "DO $$ BEGIN RAISE EXCEPTION 'late security fault'; END $$;\n"
+                : 'COMMIT; SELECT pg_terminate_backend(pg_backend_pid());\n');
+            }
             if(mode==='interrupted') {
               // Real backend transaction with a portable local client; cancel
               // only after CREATE succeeded, not after an assumed startup delay.
@@ -195,7 +205,11 @@ test('314 real PG18 source and restore preserve complete synthetic copy', { time
         // A truncated archive now fails in the reference restore, before any
         // target import. The interruption probe still reaches the target once.
         assert.equal(imports,mode==='partial'?0:1);
-        assert.equal((await target.query(`SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'`)).rows[0].n,0);
+        const remaining=(await target.query(`SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'`)).rows[0].n;
+        if(mode==='commit-ack-lost') assert.ok(remaining>0,'committed data exists despite lost acknowledgement');
+        else assert.equal(remaining,0);
+        if(mode!=='partial') assert.equal(refused.code,'RESTORE_OUTCOME_UNKNOWN');
+        t.diagnostic('atomic refusal: '+mode+'; outcome='+refused.code+'; objects='+remaining);
         let retries=0;
         const repeated=await runRestore({inputPath:file,local:{config:targetConfig,assertTarget:harness.assertTarget},
           tool:()=>{retries++;throw Error('no retry');},emit:line=>emitted.push(line)});
@@ -241,7 +255,9 @@ test('314 current repository schema survives export restore and exact reconcilia
         assert.equal(copy.verdict, 'PASS', copy.code);
         assert.deepEqual({...copy.counts,archiveBytes:0},{tables:64,sequences:5,rows:32,externalReferenceSets:0,archiveBytes:0});
         assert.deepEqual(snapshot.work,{processes:8,queries:143});
-        assert.deepEqual(copy.work,{target:{processes:6,queries:1711},reference:{processes:7,queries:1710}});
+        assert.equal(copy.work.restore.securitySubmissions,2);
+        assert.ok(copy.work.target.queries <= copy.counts.tables + copy.counts.sequences + roles.size + 20);
+        assert.ok(copy.work.reference.queries <= copy.counts.tables + copy.counts.sequences + roles.size + 20);
         t.diagnostic(JSON.stringify({ fixture: 'current-repository-schema', source: snapshot.work, copy: copy.work,
           counts: copy.counts, timingsMs: copy.timingsMs }));
       });
