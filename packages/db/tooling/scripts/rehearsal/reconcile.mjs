@@ -34,7 +34,7 @@ export const SECURITY_SQL = `WITH objects AS (
   UNION ALL
   SELECT CASE WHEN c.relkind='S' THEN 'SEQUENCE' ELSE 'TABLE' END,
     format('%I.%I',n.nspname,c.relname), c.relowner,
-    COALESCE(c.relacl, acldefault(CASE WHEN c.relkind='S' THEN 'S'::"char" ELSE 'r'::"char" END,c.relowner)), NULL
+    COALESCE(c.relacl, acldefault(CASE WHEN c.relkind='S' THEN 's'::"char" ELSE 'r'::"char" END,c.relowner)), NULL
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE ${userSchema} AND c.relkind IN ('r','p','v','m','S','f')
   UNION ALL
   SELECT 'COLUMN',format('%I.%I',n.nspname,c.relname),c.relowner,COALESCE(a.attacl,'{}'::aclitem[]),a.attname
@@ -209,7 +209,8 @@ export function mappedSecurity(manifest, mapping) {
 
 export async function checkRoles(sql, mapped) {
   const names = new Set();
-  for (const o of [...mapped.security, ...mapped.defaults, ...mapped.extensions]) {
+  // Extension owners are compared, not altered or assumed by this script.
+  for (const o of [...mapped.security, ...mapped.defaults]) {
     names.add(o.owner);
     for (const g of o.grants ?? []) { names.add(g.grantor); if (g.grantee !== 'PUBLIC') names.add(g.grantee); }
   }

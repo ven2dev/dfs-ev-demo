@@ -1,0 +1,21 @@
+{
+  "matrixSeconds": 900,
+  "failedTailSeconds": 800,
+  "readinessRequests": 12,
+  "readinessSeconds": 800,
+  "memoryGb": 4,
+  "vcpus": 2,
+  "databases": 2,
+  "databaseHours": 2,
+  "storageGbEach": 10,
+  "egressGbEach": 10,
+  "builds": 2,
+  "buildMinutesEach": 10,
+  "transferGb": 8,
+  "ancillaryUsd": 1,
+  "capUsd": 10,
+  "completionBoundProven": false,
+  "buildTailBoundProven": false,
+  "ratesConfirmed": false,
+  "isolatedTrafficConfirmed": false
+}

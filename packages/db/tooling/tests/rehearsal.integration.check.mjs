@@ -14,6 +14,9 @@ import { commandContext, serviceFiles, removeCredentialCopies, hash } from '../s
 import { SESSION_SQL, compareManifest } from '../scripts/rehearsal/reconcile.mjs';
 import { runSource, runRestore, verifyCopy, commandFingerprint } from '../scripts/rehearsal/snapshot-command.mjs';
 
+import { runInspect314, inspectFingerprint314 } from '../scripts/rehearsal/inspect-target.mjs';
+import { ownerInventory314 } from '../scripts/rehearsal/owner-inventory.mjs';
+
 const fixtureTool=(command,args,options)=> process.platform==='linux' || process.env.DFS314_CONTAINER_CLIENTS==='1'
   ? spawn(process.execPath,[fileURLToPath(new URL('./rehearsal-client.mjs',import.meta.url)),path.basename(command),...args],
     {...options,env:{...options.env,DB_TEST_LANE:process.env.DB_TEST_LANE??'default'}})
@@ -63,7 +66,7 @@ test('314 real PG18 source and restore preserve complete synthetic copy', { time
         emit: line => emitted.push(line) });
       assert.equal(snapshot.verdict, 'PASS', snapshot.code);
       assert.equal(snapshot.counts.rows, 4101);
-      assert.deepEqual(snapshot.work,{processes:8,queries:20});
+      assert.deepEqual(snapshot.work,{processes:8,queries:21});
       await harness.withDatabase(async (target, targetConfig) => {
         const manifest = JSON.parse(fs.readFileSync(path.join(snapshot.private.directory,'manifest.json')));
         const names = new Set([...manifest.security,...manifest.defaults,...manifest.extensions]
@@ -254,7 +257,7 @@ test('314 current repository schema survives export restore and exact reconcilia
           local: { config: targetConfig, assertTarget: harness.assertTarget }, signal, tool: fixtureTool, emit: () => {} });
         assert.equal(copy.verdict, 'PASS', copy.code);
         assert.deepEqual({...copy.counts,archiveBytes:0},{tables:64,sequences:5,rows:32,externalReferenceSets:0,archiveBytes:0});
-        assert.deepEqual(snapshot.work,{processes:8,queries:143});
+        assert.deepEqual(snapshot.work,{processes:8,queries:144});
         assert.equal(copy.work.restore.securitySubmissions,2);
         assert.ok(copy.work.target.queries <= copy.counts.tables + copy.counts.sequences + roles.size + 20);
         assert.ok(copy.work.reference.queries <= copy.counts.tables + copy.counts.sequences + roles.size + 20);
@@ -265,5 +268,114 @@ test('314 current repository schema survives export restore and exact reconcilia
   } finally {
     await harness.close();
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test('314 non-superuser database owner restores the current schema with exact reference verification', {timeout:120_000}, async(t)=>{
+  const harness=await createScratchHarness(process.env);
+  const root=fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(),'dfs314-owner-')));fs.chmodSync(root,0o700);
+  const owner='dfs314_owner_'+randomBytes(10).toString('hex');
+  const signal=AbortSignal.timeout(120_000);let roleCreated=false;
+  try {
+    await harness.withDatabase(async(source,sourceConfig)=>{
+      await source.query(`CREATE ROLE "${owner}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD 'dfs_ev_test'`);
+      roleCreated=true;
+      try {
+        // Pinned bootstrap ownership has no pg_shdepend ownership rows. Keep
+        // this role out of the database/schema/table owner fallback paths.
+        await source.query(`ALTER DATABASE "${sourceConfig.database}" OWNER TO "${owner}";
+          CREATE SCHEMA pinned_fixture AUTHORIZATION "${owner}";
+          CREATE EXTENSION pgcrypto;
+          CREATE FUNCTION pinned_fixture.bootstrap_only() RETURNS integer LANGUAGE sql AS 'SELECT 42'`);
+        assert.equal((await source.query('SELECT oid::integer FROM pg_roles WHERE rolname=current_user')).rows[0].oid,10);
+        assert.equal((await source.query(`SELECT count(*)::integer AS n FROM pg_class c
+          JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_'
+          AND n.nspname<>'information_schema' AND c.relowner=10`)).rows[0].n,0);
+        let inventorySubmissions=0;
+        const pinned=await ownerInventory314({query:async(q)=>{
+          inventorySubmissions++;return (await source.query(q)).rows[0].json_build_object;
+        }});
+        assert.equal(inventorySubmissions,1);
+        assert.ok(pinned.distinctOwners.includes(sourceConfig.user));
+        for(const [kind,identity] of [['extension','pgcrypto'],['extension','plpgsql'],
+          ['function','pinned_fixture.bootstrap_only()']])
+          assert.ok(pinned.objects.some(o=>o.kind===kind&&o.identity===identity&&o.owner===sourceConfig.user),
+            'pinned owner object missing: '+kind+' '+identity);
+        assert.equal((await source.query(`SELECT count(*)::integer AS n FROM pg_shdepend
+          WHERE dbid=(SELECT oid FROM pg_database WHERE datname=current_database()) AND deptype='o' AND refobjid=10`)).rows[0].n,0);
+        await source.query('DROP EXTENSION pgcrypto; DROP SCHEMA pinned_fixture CASCADE');
+        t.diagnostic('pinned bootstrap owner: extension/function listed without tables; one inventory submission');
+        await ensureLegacyPredictiveRoles(source);await ensureCorpusImporterRole(source);
+        await source.query(`ALTER DATABASE "${sourceConfig.database}" OWNER TO "${owner}"; SET ROLE "${owner}"`);
+        await source.query(fs.readFileSync(new URL('../../schema.sql',import.meta.url),'utf8'));
+        await source.query('RESET ROLE');
+        assert.equal((await source.query("SELECT relacl IS NULL AS default_acl FROM pg_class WHERE oid='public.creator_video_submissions_id_seq'::regclass")).rows[0].default_acl,true);
+        const userConfig={...sourceConfig,user:owner};
+        const registered=(config)=>{assert.equal(config.user,owner);harness.assertTarget({...config,user:sourceConfig.user});};
+        const sourceInput={...envelope('source'),source:{url:url(userConfig),NEON_PROJECT_ID:'synthetic-project',expected:expected(userConfig)},
+          externalReferences:[],ownerConfirmedReferenceInventory:true};
+        const snapshot=await runSource({inputPath:write(root,'owner-source.json',sourceInput),
+          local:{config:userConfig,assertTarget:registered},signal,tool:fixtureTool,emit:()=>{}});
+        assert.equal(snapshot.verdict,'PASS',snapshot.code);
+        const manifest=JSON.parse(fs.readFileSync(path.join(snapshot.private.directory,'manifest.json')));
+        assert.ok(manifest.owners.distinctOwners.includes(owner));
+        assert.ok(manifest.owners.schemaCreate.some(o=>o.tableOwner===owner&&o.schemaOwner==='pg_database_owner'&&o.canCreate));
+        const names=new Set([...manifest.security,...manifest.defaults,...manifest.extensions]
+          .flatMap(o=>[o.owner,...(o.grants??[]).flatMap(g=>[g.grantor,g.grantee])]).filter(n=>n!=='PUBLIC'));
+        const map=Object.fromEntries([...names].map(n=>[n,n]));
+        for(const name of names)if(![owner,'pg_database_owner',sourceConfig.user].includes(name))
+          await source.query(`GRANT "${name.replaceAll('"','""')}" TO "${owner}"`);
+        await harness.withDatabase(async(target,targetConfig)=>{
+          await target.query(`ALTER DATABASE "${targetConfig.database}" OWNER TO "${owner}"; SET ROLE "${owner}"`);
+          const privilege=(await target.query(`SELECT current_user AS name,rolsuper,
+            (SELECT count(*)::integer FROM pg_roles r WHERE r.rolsuper AND pg_has_role(current_user,r.oid,'SET')) AS super_memberships
+            FROM pg_roles WHERE rolname=current_user`)).rows[0];
+          assert.equal(privilege.name,owner);assert.equal(privilege.rolsuper,false);assert.equal(privilege.super_memberships,0);
+          await target.query('RESET ROLE');
+          const config={...targetConfig,user:owner};
+          const local={config,assertTarget:registered,settings:{maxConnections:100,workMemKb:4096}};
+          // The registry guard still checks this independently registered target;
+          // only the synthetic role differs from the shared fixture's login.
+          const inspectInput={formatVersion:1,stage:'inspect-target',ownerApprovedExecution:true,
+            ownerConfirmedUnsyncedPrivateStorage:true,commandSha256:inspectFingerprint314(),
+            target:{url:url(config),expected:expected(config),resourceId:'synthetic-target'},pooler:{maxClientConn:400,
+              defaultPoolSize:20,reservePoolSize:0,processes:1,maxDbConnections:20,
+              transactionMode:true,providerReserve:5,ownerConfirmed:true}};
+          const inspected=await runInspect314({inputPath:write(root,'inspect.json',inspectInput),local,signal,tool:fixtureTool,emit:()=>{}});
+          assert.equal(inspected.verdict,'PASS',inspected.code);assert.equal(inspected.work.queries,1);
+          const input={...envelope('copy'),target:inspectInput.target,snapshot:snapshot.private,roleMap:map,
+            reference:reference(map),ownerApprovedRoleMapping:true,ownerConfirmedIsolatedCopyTarget:true};
+          const copy=await runRestore({inputPath:write(root,'owner-copy.json',input),local,signal,tool:fixtureTool,emit:()=>{}});
+          // Independent behavioral oracle: do not use SECURITY_SQL or its ACL
+          // expansion here. Matching wrong catalog queries can hide lost rights.
+          const sequenceRights=(await target.query(`SELECT
+            has_sequence_privilege($1,'public.creator_video_submissions_id_seq','SELECT') AS select_right,
+            has_sequence_privilege($1,'public.creator_video_submissions_id_seq','UPDATE') AS update_right,
+            has_sequence_privilege($1,'public.creator_video_submissions_id_seq','USAGE') AS usage_right`,[owner])).rows[0];
+          assert.deepEqual(sequenceRights,{select_right:true,update_right:true,usage_right:true},
+            'NULL source ACL must restore owner SELECT, UPDATE and USAGE');
+          if(copy.verdict!=='PASS') for(const file of fs.readdirSync(root,{recursive:true}).filter(f=>String(f).endsWith('.stderr'))) t.diagnostic(String(file)+': '+fs.readFileSync(path.join(root,file),'utf8'));
+          assert.equal(copy.verdict,'PASS',copy.code);assert.equal(copy.private.target.role,owner);
+          assert.equal(copy.private.reference.fixedPoint,true);assert.equal(copy.work.restore.securitySubmissions,2);
+          const inv=await ownerInventory314({query:async(q)=>(await target.query(q)).rows.map(o=>o.json_build_object).join('\n')});
+          assert.ok(inv.distinctOwners.includes(owner));assert.ok(inv.schemaCreate.every(o=>o.canCreate));
+          // Existing object owner can temporarily lose CREATE: refuse before a
+          // subsequent copy rather than discovering this late in a restore.
+          await target.query('REVOKE CREATE ON SCHEMA public FROM pg_database_owner');
+          await assert.rejects(ownerInventory314({query:async(q)=>(await target.query(q)).rows.map(o=>o.json_build_object).join('\n')}),e=>e.code==='OWNER_SCHEMA_CREATE');
+          t.diagnostic(JSON.stringify({fixture:'current-schema-non-superuser-owner',superuser:false,superuserMemberships:0,
+            tables:copy.counts.tables,sequences:copy.counts.sequences,fixedPoint:true,securitySubmissions:2,
+            inspectSubmissions:1,copy:copy.work,timingsMs:copy.timingsMs}));
+        });
+      } finally {
+        await source.query('RESET ROLE');
+        // Leave no role-owned objects outside this registered scratch database.
+        // The scratch owner closes/drops it before the role is removed below.
+      }
+    });
+  } finally {
+    if(roleCreated)await harness.withDatabase(async(admin)=>{await admin.query(`DROP ROLE "${owner}"`);});
+    await harness.close();fs.rmSync(root,{recursive:true,force:true});
   }
 });
