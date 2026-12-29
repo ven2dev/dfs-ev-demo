@@ -785,3 +785,47 @@ delete failures or missing absence proof remain UNKNOWN without retry. Unrelated
 resources and shared Preview bindings are outside cleanup scope. The owner
 manually deletes both databases and confirms no pending/live or retained paid
 artifacts; no unreachable URL is treated as deletion proof.
+
+### D3a Part 1: rehearsal stream completion (local candidate, 2026-12-29)
+
+**Pattern:** server-authorized, single-response SSE lifecycle. After the first
+tick finishes emitting its existing telemetry and terminal frame, the route
+checks its authenticated asynchronous rehearsal context, closes the response
+unless the client already cancelled, and returns before scheduling a timer.
+The check is after emission: no pre-frame work or serialization changes are
+introduced. This change exists only on the never-merge rehearsal branch.
+
+**Alternatives:** relying on client cancellation does not prove server work has
+ended, and lowering the ordinary polling cap would change product traffic.
+Selecting termination from a raw header or query parameter would let untrusted
+requests change the lifecycle. All are rejected. The existing authorization
+wrapper remains the only source of rehearsal context; invalid signatures still
+receive 403 before route work. No supportsCancellation setting is added.
+
+**Targets and local proof:** fake timers exercise both N/U modes and tick,
+stale and error frames. Every authorized stream reaches EOF without client
+cancellation. Its terminal bytes match the ordinary serializer (with the
+existing rehearsal data-source label), and telemetry bytes match the unchanged
+count-only serializer. Advancing 21 poll intervals performs zero additional
+dependency calls, SQL submissions, upstream calls or timers. Cancellation
+before inputs complete and after enqueue cannot throw from close or leave
+scheduled work. Ordinary live tick/stale/error and fixture streams retain
+90-second polling, 20 attempts and the existing idle frame, including with
+forged rehearsal headers/query values. Removing the explicit close is a
+required negative proof: the EOF assertions fail. SQL and upstream boundaries
+are synthetic in these lifecycle tests; no database fixture is used.
+
+**Requirement reasons and remaining evidence:** server-side authorization
+prevents ordinary traffic from selecting synthetic behavior; no second timer
+prevents hidden SQL/upstream work from contaminating latency samples. The
+cancellation guard prevents closing an already-cancelled controller. Local EOF
+establishes only this route's lifecycle, so **completionBoundProven remains
+false** and the proposed cost envelope remains blocked. Hosted qualification
+still needs correlated deployment invocation/usage evidence: normal EOF ends
+the invocation without a second tick or later SQL/upstream work, and a failed
+or disconnected in-flight wave ends within the reviewed 800-second tail bound.
+The owner must also confirm the deployed duration/resource settings and billed
+duration/CPU/memory quantities fit the fixed cost contract. A local route test
+cannot establish Vercel billing cessation. These are evidence requirements for
+later approval, not authorization for hosted work. Part 2, D3b and D4 have not
+started.

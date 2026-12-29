@@ -1,4 +1,4 @@
-import { withRehearsal314, rehearsalTelemetry } from "@/lib/rehearsal314.server";
+import { withRehearsal314, rehearsalTelemetry, rehearsalSample } from "@/lib/rehearsal314.server";
 import { createPaidRefreshRequest } from "@/lib/paidOddsBoundary";
 import { InteractiveQuotaUnavailable } from "@/lib/providerQuota";
 import { NextRequest, NextResponse } from "next/server";
@@ -373,6 +373,13 @@ async function streamRequest(request: NextRequest) {
       };
 
       await tick();
+      // Only the authenticated server context selects single-frame rehearsal.
+      // Check after emission so the measured first frame and its work are unchanged.
+      if (rehearsalSample()) {
+        // A client may cancel while tick() awaits its inputs or after enqueue.
+        if (!cancelled) controller.close();
+        return;
+      }
       scheduleNext();
     },
     cancel() {

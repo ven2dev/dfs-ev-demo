@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { NextRequest } from "next/server";
-import { POLL_INTERVAL_MS } from "./streamConfig";
+import { createHmac } from "node:crypto";
+import { NextRequest } from "next/server";
+import { MAX_TICKS, POLL_INTERVAL_MS } from "./streamConfig";
+import type { rehearsalTelemetry } from "./rehearsal314.server";
 
 const fetchSlateEventsMock = vi.fn();
 const getVenueForTeamMock = vi.fn();
@@ -442,5 +444,185 @@ describe("GET /api/stream fixture ticks", () => {
     expect(secondTick.timestamp - firstTick.timestamp).toBe(POLL_INTERVAL_MS);
     expect(secondTick.evScore.impliedProb).not.toBe(firstTick.evScore.impliedProb);
     expect(getSharedLivePropInputsMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/stream authorized rehearsal completion (#314 D3a)", () => {
+  const cases = (["N", "U"] as const).flatMap(mode =>
+    (["tick", "stale", "error"] as const).map(terminal => ({ mode, terminal })));
+  type Terminal = (typeof cases)[number]["terminal"];
+  const params = { eventId: "evt-1", marketKey: "player_pass_yds", playerName: "Jalen Hurts",
+    bookmakerKey: "draftkings", direction: "over", sampleWindow: "3" };
+  const sql = vi.fn(async () => []);
+  const upstream = vi.fn(async () => undefined);
+  let telemetry: ReturnType<typeof rehearsalTelemetry>;
+  let terminal: Terminal;
+  let waitForInputs: Promise<void> | undefined;
+
+  async function signedRequest(mode: "N" | "U", authorized = true) {
+    const policy = { run: "ab".repeat(16), artifact: "cd".repeat(20), keyHex: "ef".repeat(32),
+      sentinelHash: "12".repeat(32), applicationRole: "app", kickoff: "2030-01-06T18:00:00Z",
+      expiresAt: Date.now() + 3_600_000 };
+    vi.resetModules();
+    for (const [key, value] of Object.entries({ VERCEL: "1", VERCEL_ENV: "preview", VERCEL_REGION: "iad1",
+      VERCEL_GIT_COMMIT_REF: "rehearsal/dfsEV-314-preview-only", VERCEL_GIT_COMMIT_SHA: policy.artifact,
+      ODDS_DATA_SOURCE: "rehearsal", ODDS_SUBJECT_MODE: "log-only", REHEARSAL_314_CONFIG: JSON.stringify(policy) })) {
+      vi.stubEnv(key, value);
+    }
+    ({ GET } = await import("@/app/api/stream/route"));
+    const path = "/api/stream?" + new URLSearchParams(params);
+    const expires = String(Date.now() + 30_000);
+    const signature = createHmac("sha256", Buffer.from(policy.keyHex, "hex"))
+      .update(["GET", path, policy.run, mode, expires].join("\n")).digest("hex");
+    return new NextRequest("https://example.test" + path, { headers: {
+      "x-rehearsal-mode": mode, "x-rehearsal-expires": expires,
+      "x-rehearsal-signature": authorized ? signature : "00".repeat(32),
+    } });
+  }
+
+  const decode = (value: Uint8Array | undefined) => new TextDecoder().decode(value);
+  const frame = (data: unknown) => `data: ${JSON.stringify(data)}\n\n`;
+  const counts = () => [fetchSlateEventsMock.mock.calls.length, getRealRecentGameStatsMock.mock.calls.length,
+    getSharedLivePropInputsMock.mock.calls.length, createPaidRefreshRequestMock.mock.calls.length,
+    sql.mock.calls.length, upstream.mock.calls.length];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-03T12:00:00.000Z"));
+    terminal = "tick"; waitForInputs = undefined; telemetry = undefined;
+    sql.mockClear(); upstream.mockClear();
+    getRealRecentGameStatsMock.mockResolvedValue([240, 260, 280]);
+    getSharedLivePropInputsMock.mockImplementation(async () => {
+      await waitForInputs;
+      const m = await import("./rehearsal314.server");
+      await m.observeRehearsalSql("SELECT * FROM live_prop_inputs_cache", sql);
+      await upstream();
+      await m.upstream314("https://api.the-odds-api.com/v4/sports/americanfootball_nfl/events", {},
+        "https://api.the-odds-api.com");
+      telemetry = m.rehearsalTelemetry();
+      if (terminal === "error") throw new Error("synthetic-private-driver-detail");
+      return {
+        oddsByBookmaker: [{ bookmakerKey: "draftkings", overPrice: 1.8, underPrice: 2, point: 250.5 }],
+        weather: { temperatureF: 65, windSpeedMph: 5, precipitationMm: 0 },
+        oddsObservation: { origin: "cache", status: terminal === "stale" ? "stale" : "fresh",
+          capturedAt: "2026-10-03T12:00:00.000Z" },
+      };
+    });
+  });
+
+  it.each(cases)("$mode $terminal preserves both frame bytes, reaches EOF and schedules no work", async scenario => {
+    terminal = scenario.terminal;
+    // The ordinary path is the serialization oracle; retain rehearsal's existing source label.
+    const ordinary = await GET(requestFor(params));
+    const ordinaryReader = ordinary.body!.getReader();
+    const expectedTerminal = new TextEncoder().encode(decode((await ordinaryReader.read()).value)
+      .replace('"dataSource":"live"', '"dataSource":"rehearsal"'));
+    await ordinaryReader.cancel();
+    expect(vi.getTimerCount()).toBe(0);
+    const before = counts();
+    const request = await signedRequest(scenario.mode);
+    const schedule = vi.spyOn(globalThis, "setTimeout");
+    const response = await GET(request);
+    const reader = response.body!.getReader();
+    try {
+      expect(response.status).toBe(200);
+      const observedTelemetry = (await reader.read()).value;
+      const observedTerminal = (await reader.read()).value;
+      expect(telemetry).toMatchObject({ mode: scenario.mode, batches: 1, upstream: 1 });
+      expect(observedTelemetry).toEqual(new TextEncoder().encode(frame({ type: "rehearsal314", ...telemetry })));
+      expect(observedTerminal).toEqual(expectedTerminal);
+      expect(JSON.parse(decode(observedTerminal).slice(6).trim()).type).toBe(scenario.terminal);
+      const eof = vi.fn();
+      const done = reader.read().then(eof);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(eof).toHaveBeenCalledExactlyOnceWith({ value: undefined, done: true });
+      await done;
+      const afterFrame = counts();
+      expect(afterFrame.map((n, i) => n - before[i])).toEqual([1, 1, 1, 1, 1, 1]);
+      expect(schedule).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * (MAX_TICKS + 1));
+      expect(counts()).toEqual(afterFrame);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(schedule).not.toHaveBeenCalled();
+    } finally { await reader.cancel(); schedule.mockRestore(); }
+  });
+
+  for (const when of ["before inputs", "after enqueue"] as const) {
+    it.each(cases)(`$mode $terminal handles cancellation ${when} racing with close`, async scenario => {
+      terminal = scenario.terminal;
+      let release!: () => void;
+      waitForInputs = new Promise<void>(resolve => { release = resolve; });
+      const response = await GET(await signedRequest(scenario.mode));
+      const reader = response.body!.getReader();
+      // A start() rejection after cancel can be consumed by the stream itself;
+      // inspect close() too so a thrown close cannot hide behind reader.closed.
+      const close = vi.spyOn(ReadableStreamDefaultController.prototype, "close");
+      try {
+        if (when === "before inputs") {
+          await reader.cancel();
+          release();
+        } else {
+          const cancellation = reader.read().then(() => reader.cancel());
+          release();
+          await cancellation;
+        }
+        await reader.closed;
+        await vi.advanceTimersByTimeAsync(0);
+        const afterClose = counts();
+        expect(afterClose).toEqual([1, 1, 1, 1, 1, 1]);
+        await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * (MAX_TICKS + 1));
+        expect(counts()).toEqual(afterClose);
+        expect(vi.getTimerCount()).toBe(0);
+        expect(close.mock.results.every(result => result.type === "return")).toBe(true);
+        if (when === "before inputs") expect(close).not.toHaveBeenCalled();
+      } finally { close.mockRestore(); }
+    });
+  }
+
+  it.each(["N", "U"] as const)("refuses unauthorized %s before stream work", async mode => {
+    const response = await GET(await signedRequest(mode, false));
+    expect(response.status).toBe(403);
+    expect(await response.text()).toBe('{"status":"rehearsal-refused"}');
+    expect(counts()).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["tick", "stale", "error", "fixture"] as const)("ordinary %s retains 90-second polling and the 20-tick cap", async kind => {
+    terminal = kind === "fixture" ? "tick" : kind;
+    let query = params;
+    if (kind === "fixture") {
+      vi.stubEnv("VERCEL_ENV", "preview"); vi.stubEnv("ODDS_DATA_SOURCE", "fixture");
+      const { getFixtureSlateEvents } = await import("./oddsFixtures");
+      query = { ...params, eventId: getFixtureSlateEvents("americanfootball_nfl", new Date())[0].id,
+        playerName: "Avery Stone", bookmakerKey: "fixture-northstar" };
+    }
+    // Raw rehearsal indicators cannot turn ordinary traffic into a one-frame run.
+    const response = await GET(requestFor({ ...query, rehearsal314: "true" }, {
+      "x-rehearsal-mode": "N", "x-rehearsal-signature": "forged",
+    }));
+    const reader = response.body!.getReader();
+    try {
+      const first = JSON.parse(decode((await reader.read()).value).slice(6).trim());
+      expect(first.type).toBe(kind === "fixture" ? "tick" : kind);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(vi.getTimerCount()).toBe(1);
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS - 1);
+      if (kind !== "fixture") expect(getSharedLivePropInputsMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      const second = JSON.parse(decode((await reader.read()).value).slice(6).trim());
+      expect(second.type).toBe(first.type);
+      if (kind === "tick" || kind === "stale" || kind === "fixture") {
+        expect(second.timestamp - first.timestamp).toBe(90_000);
+      }
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * (MAX_TICKS + 1));
+      for (let i = 2; i < MAX_TICKS; i++) {
+        expect(JSON.parse(decode((await reader.read()).value).slice(6).trim()).type).toBe(first.type);
+      }
+      expect(JSON.parse(decode((await reader.read()).value).slice(6).trim()).type).toBe("idle");
+      expect(vi.getTimerCount()).toBe(0);
+      expect(getSharedLivePropInputsMock).toHaveBeenCalledTimes(kind === "fixture" ? 0 : MAX_TICKS);
+      expect(sql).toHaveBeenCalledTimes(kind === "fixture" ? 0 : MAX_TICKS);
+      expect(upstream).toHaveBeenCalledTimes(kind === "fixture" ? 0 : MAX_TICKS);
+    } finally { await reader.cancel(); }
   });
 });
