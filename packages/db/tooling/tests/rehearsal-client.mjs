@@ -11,6 +11,8 @@ parseTestDatabaseUrl(lane.url,process.env.DB_TEST_LANE);
 const service=fs.readFileSync(process.env.PGSERVICEFILE,'utf8');
 const database=service.match(/^dbname=(dfs_ev_test_[a-f0-9]{20})$/m)?.[1];
 if(!database) throw Error('TEST_DATABASE');
+const user=service.match(/^user=(.+)$/m)?.[1];
+if(user!=='dfs_ev_test' && !/^dfs314_owner_[a-f0-9]{20}$/.test(user??'')) throw Error('TEST_ROLE');
 const args=original.map(a=>a==='--dbname=service=rehearsal'?'--dbname='+database:a);
 const inputFiles = name==='psql' ? args.filter(a=>a.startsWith('--file=')).map(a=>a.slice(7)) : [];
 if(inputFiles.length) {
@@ -30,7 +32,7 @@ const fd=output?fs.openSync(output,'wx',0o600):undefined;
 const docker = process.platform === 'darwin' ? '/usr/local/bin/docker' : '/usr/bin/docker';
 const child=spawn(docker,['exec','--interactive',lane.project+'-postgres-1','env','-i',
   'PATH=/usr/local/bin:/usr/bin:/bin','LANG=C','LC_ALL=C','PGHOST=127.0.0.1','PGPORT=5432',
-  'PGUSER=dfs_ev_test','PGPASSWORD=dfs_ev_test','PGDATABASE='+database,
+  'PGUSER='+user,'PGPASSWORD=dfs_ev_test','PGDATABASE='+database,
   'PGOPTIONS='+service.match(/^options=(.*)$/m)[1],name,...args],
   {stdio:['pipe',fd??'inherit','inherit']});
 child.on('error',()=>{process.exitCode=1;});

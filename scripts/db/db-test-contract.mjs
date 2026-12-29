@@ -54,6 +54,7 @@ export const NODE_REQUIRED_CASES = Object.freeze({
   "packages/db/tooling/tests/rehearsal.integration.check.mjs": Object.freeze([
     "314 real PG18 source and restore preserve complete synthetic copy",
     "314 current repository schema survives export restore and exact reconciliation",
+    "314 non-superuser database owner restores the current schema with exact reference verification",
   ]),
   "packages/db/tooling/tests/target.check.mjs": Object.freeze([
     "accepts only explicit loopback test connections",

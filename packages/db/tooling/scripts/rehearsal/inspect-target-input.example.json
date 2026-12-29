@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "stage": "inspect-target",
+  "ownerApprovedExecution": false,
+  "ownerConfirmedUnsyncedPrivateStorage": false,
+  "commandSha256": "REPLACE_WITH_REVIEWED_COMMAND_FINGERPRINT",
+  "target": {
+    "url": "REPLACE_WITH_PRIVATE_DIRECT_MAINTENANCE_URL",
+    "expected": {
+      "host": "REPLACE_WITH_DIRECT_TARGET_HOST",
+      "database": "REPLACE_WITH_TARGET_DATABASE",
+      "role": "REPLACE_WITH_MAINTENANCE_ROLE",
+      "endpointId": "REPLACE_WITH_TARGET_ENDPOINT_ID",
+      "projectId": "REPLACE_WITH_TARGET_PROJECT_ID"
+    },
+    "resourceId": "REPLACE_WITH_DASHBOARD_RESOURCE_ID"
+  },
+  "pooler": {
+    "maxClientConn": 400,
+    "defaultPoolSize": 20,
+    "reservePoolSize": 0,
+    "processes": 1,
+    "maxDbConnections": 20,
+    "transactionMode": true,
+    "providerReserve": null,
+    "ownerConfirmed": false
+  }
+}

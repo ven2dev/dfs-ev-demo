@@ -304,8 +304,9 @@ the full offline owner flow. The owner approved B with a hard three-hour cap
 and approved its commit on 2026-12-21. C was authorized on 2026-12-22 with a
 five-active-hour cap; the 2026-12-23 owner correction raises its cumulative cap
 to 360 active minutes and permits up to 60 additional minutes for those fixes.
-C is accepted at tooling `85ad071` and rehearsal `3f5fcfd`. Only D1 is now
-authorized, local only, at most 90 active minutes; D2–D4 need separate approval.
+C is accepted at tooling `85ad071` and rehearsal `3f5fcfd`. D1 is accepted and committed locally. D2 is authorized locally, including the
+2026-12-29 correction extensions of at most 75 and then 30 additional active
+minutes; D3/D4 remain unauthorized. D2 stops before commit for owner review.
 The approved Secret proof must be implemented and tested in C/D before
 hosted readiness is claimed. The source-pin/evidence files record A's
 limited proof; no hosted success is inferred from synthetic tests.
@@ -417,20 +418,24 @@ PlanetScale resource journal. The revised draft counts **30 owner stages**, not
 are explicit. A stage can contain several dashboard clicks. The Vercel journal
 is limited to two protected deployments and two exact-branch Secret bindings;
 it never replaces or deletes shared Preview values. The final execution sheet
-and commands remain later D work, with no hosted authority in D1.
+and commands remain later D work, with no hosted authority in D1 or D2.
 
 Owner-observed PS-5 defaults: max_client_conn 400; default_pool_size 20;
-reserve_pool_size 0; one PgBouncer process; max_db_connections 0;
+min_pool_size 0; reserve_pool_size 0; server_lifetime 3600 s;
+server_idle_timeout 600 s; transaction mode; one PgBouncer process; max_db_connections 0;
 max_connections 25 (configurable range 25–50); work_mem 2 MB. Keep frontend
 capacity **400**, above the **243** minimum for **170** planned clients at 70%.
 The app's pool maximum stays 2. Proposed 250 is superseded, not a new target.
 
-Proposed rehearsal settings, pending owner test, are **max_connections 50,
-max_db_connections 20, work_mem 4 MB**. The first check after each database is
+The owner tested PS-5 Single node, PG18.7, us-east-1, aarch64, EBS at $5/month:
+**max_connections 50, max_db_connections 20, work_mem 4 MB** saved successfully
+and the resource still showed Single node/$5. This proves dashboard acceptance,
+not effective live SQL settings or provider reserve. The first check after each database is
 created is its actual limits. Before any restore, seed or deployment the owner
 sets and re-reads the settings. Later D commands will independently verify major
 18 (180000–189999), target identity, max_connections and work_mem by SQL; the
-full settings preflight remains unimplemented in D1. Exact
+D2 read-only inspect-target command verifies these SQL facts in one submission.
+The owner records the pooler facts separately without exposing credentials. Exact
 patch stays private; public output is 18.x. An incompatible or uncertain result
 stops forward work and asks the owner to delete the targets, preventing an
 underprovisioned or wrong-target run.
@@ -454,7 +459,7 @@ observes exactly 337 control log records plus one work_mem setup record, with
 333 grouped transactions (one warm-up and 332 resets). Every plan records
 work_mem. Later D readiness/cleanup/account orchestration remains unimplemented.
 
-### D1 local result (candidate, before owner commit review)
+### D1 historical local result (accepted; sequence correction below supersedes ACL conclusion)
 
 Pattern: native logical restore followed by mapped security **inside the same
 psql single transaction**. pg_restore renders private native DDL/COPY SQL;
@@ -501,11 +506,10 @@ at **4 MB** both are zero. Three timings are 74.903/85.333/72.256 ms at 2 MB
 and 66.126/65.988/65.104 ms at 4 MB. The spill evidence stays retained and the
 1,024-shared/zero-temp limits are unchanged. No hosted readiness is claimed.
 
-The revised draft uses a proposed $5 cap, pending approval. A complete maximum
-cost is still UNKNOWN until account billing quantities, storage/retention,
-source usage and cancellation tails are bounded; low compute cost alone does
-not prove that cap. No spending is authorized. D2–D4 need separate estimates
-and owner authorization after review of this candidate.
+D2 supersedes the proposed $5 cap with a **conditional $8.45 envelope against a
+proposed $10 cap**, with no spending approval. Remote stream completion remains
+unproven and blocks that envelope; see the D2 cost contract below. D3/D4 still
+need separate owner authorization.
 
 ### C SQL-batch budgets (set before implementation)
 
@@ -562,8 +566,9 @@ latency matrix plus reporting miss returns REVIEW, not an unqualified PASS.
 ### C Stage 2 command contract (execution still awaits D)
 
 C implements the Stage 2 owner command and offline preflight; it does not
-provision, seed, deploy or clean up resources. Only D1 is approved; later D
-increments supply those lifecycle commands and the full execution sheet. The
+provision, seed, deploy or clean up resources. D1 is accepted; D2 is local-only
+candidate work. Later D increments supply the remaining lifecycle commands and
+the full execution sheet. The
 dashboard amendment below supersedes the historical 22-action count. No hosted invocation
 is authorized by the example below.
 
@@ -662,3 +667,121 @@ Only fixed codes, booleans and counts are printed. Detailed samples, counters,
 provenance and the fsynced journal stay private. Temporary credential copies
 are removed at command exit. The command returns zero only on PASS; REVIEW,
 BLOCKED and STOP require owner review and never authorize a merge or cutover.
+
+
+### D2 settings, cost, lifecycle and security correction (2026-12-29 candidate)
+
+The tracked [dashboard checklist](314-dashboard-checklist.md) records 30 owner
+stages and the two manual resource lifecycles. No PlanetScale API/token is used.
+For each target, confirm Single node/$5 before changing settings; a different
+selection is deleted immediately. Set storage to 10 GB or the lowest accepted
+limit, recording any higher minimum for cost review. Owner-observed dashboard
+saves do not substitute for live SQL verification. Read-only `inspect-target.mjs`
+checks current database/role, PG major 18, not-in-recovery, max_connections 50 and
+work_mem 4096 kB in exactly **one** SQL submission, before any restore or seeding.
+Exact version/identity remain private; stdout permits only version **18.x**,
+fixed verdict/code, cleanup boolean and submission count. A mismatch stops and
+requests owner deletion. Trusted local fixture limits are test-code injection;
+owner JSON cannot enable them. Full hosted orchestration is later D work.
+
+Synthetic templates beside the commands are `inspect-target-input.example.json`
+and `settings-cost-input.example.json`. Copy only into owner-controlled unsynced
+storage outside Git, directory 0700/file 0600; fill privately after review. The
+inspect example has false approvals and no real endpoint or credential; running
+it refuses before transport. When separately authorized, the read-only command is
+`node packages/db/tooling/scripts/rehearsal/inspect-target.mjs --input PRIVATE_JSON`.
+The cost example is input to the pure `cost314` contract, not a new executable
+hosted runner. `settings314` refuses missing owner confirmation/provider reserve.
+The server budget remains **20 pooled +2 direct +2 control +1 admin +P ≤50**;
+170 planned clients/400 frontend slots (minimum 243), pool maximum 2. Settings
+and the owner-reaching connection-use alert remain #315 review items, not
+approved Production values.
+
+Source snapshot now uses one additional fixed inventory submission, listing
+every distinct object-owning role plus database/schema owners. A differing
+relation owner without schema CREATE refuses, preventing late non-superuser
+ownership-transfer failure. Source controls are **21 synthetic /144 current
+schema**. Target current-schema controls stay 86 (non-superuser proof 87),
+reference 85; security stays **two submissions**, independent of grant count.
+Extension-only owners do not require SET membership because that stage does not
+alter them; exact extension owner comparison remains enforced.
+
+**Owner-inventory correction:** PostgreSQL omits ownership dependencies on the
+pinned bootstrap role, so pg_shdepend alone could omit its extensions/functions
+and even omit that role when it owned no tables. The one-submission inventory
+now reads owner columns directly for user-schema relations (including indexes
+and sequences), routines/aggregates, types, schemas, conversions, operators,
+operator classes/families, collations, text-search configurations/dictionaries,
+extended statistics, plus extensions (including plpgsql), languages, foreign
+wrappers/servers, event triggers, publications/subscriptions, default ACLs and
+large-object metadata. It unions ownership dependencies for other owned kinds
+and records the database owner separately. Namespaced direct rows use the same
+user-schema boundary as the copy/security inventory; internal system definitions
+are not part of the logical copy. This avoids relying on missing dependency rows
+without adding object-count-dependent submissions. A real PG18 regression makes
+the bootstrap role own pgcrypto/plpgsql and a user-schema function, but no user
+relations, with a different database/schema owner. The role and all three objects
+are listed even though there are zero pg_shdepend ownership rows for that role.
+The regression asserts exactly one inventory submission. Source totals remain
+**21/144**. Role mapping is unaffected: it is derived from
+`manifest.security/defaults/extensions`, not this owner-review inventory.
+
+**Correction to B/C/D1 security-parity evidence:** SECURITY_SQL previously used
+`acldefault('S', owner)` for a sequence with NULL ACL. Uppercase S denotes foreign
+servers (USAGE only); sequences require lowercase **s** (SELECT, UPDATE, USAGE).
+`relkind='S'` remains correct and unchanged. Source and target shared the wrong
+query, so matching inventories falsely passed this default-owner-rights case.
+Historical parity results do not establish those rights. D2 corrects the default
+code and independently checks `has_sequence_privilege` for all three privileges
+on the non-superuser restored sequence, after asserting the source ACL is NULL.
+This oracle does not call SECURITY_SQL. Temporarily reinstating uppercase S fails
+with SELECT=false, UPDATE=false, USAGE=true; lowercase passes all three current
+integration cases. All existing exact reference/fixed-point and negative probes
+remain. The earlier failed non-superuser result is retained in private local
+review evidence rather than replaced by a passing claim about the old code.
+
+**Fixed cost contract:** reviewed quantities cannot be understated in JSON:
+20×900 matrix seconds +20×800 failed-wave tail seconds +12×800 readiness seconds
+= **43,600 instance-seconds**, 4 GB/2 vCPU; two databases for two hours each;
+10 GB storage/10 GB egress per database; two ten-minute builds; 8 GB Vercel
+transfer/origin; $1 ancillary allowance. Rates carried from the reviewed draft
+produce upward-rounded rows $0.030 databases +$2.100 builds +$0.514 memory
++$3.101 CPU +$0.018 requests +$1.680 transfer +$1.000 ancillary = **$8.443**, rounded
+up to **$8.45**. This is conditional, not a confirmed bill or spending authority.
+Effective rates, allowances, isolated traffic, resource expiry and build tails
+need evidence. A changed workload requires review, not smaller asserted numbers.
+
+`completionBoundProven` is fixed **false**. No supportsCancellation setting exists
+in the repository, and the stream can schedule 90-second ticks up to 20. Client
+HTTP cancellation does not prove remote completion. Even all other confirmations
+cannot make D2's cost contract PASS; it reports BLOCKED/COST_PROOF_MISSING (or
+STOP/COST_CAP for an insufficient cap). **D3a's first plan item**, requiring new
+authorization, closes authorized rehearsal streams after the first terminal
+frame and proves no second tick/SQL, with ordinary traffic unchanged. That proof
+also prevents hidden background SQL from contaminating latency samples. D2 makes
+no stream or measured-route change. Full app/DB suites and build wait for D4.
+
+**Vercel-only journal:** four slots, two deployments and the two exact-branch
+Secret bindings. Durable INTENT precedes a write; DELETE_INTENT precedes deletion.
+Only known metadata is persisted, never provider-returned Secret values. Final
+JSONL without newline refuses with JOURNAL_TRUNCATED; malformed complete JSON
+uses JOURNAL_JSON. Per-operation exclusive writer locks refuse concurrent writers;
+byte comparison refuses stale handles before any provider deletion. A lock left
+by a crashed process is not stolen. Pending intents on reopen stop forward work
+and automated cleanup for owner reconciliation, preventing duplicate operations.
+UNKNOWN retains the last known ID/metadata, including after reopen, so the owner
+can locate an ambiguous resource. If created() rejects provider metadata, it
+first durably records UNKNOWN, retaining only the returned ID if it passes the
+text validator; a missing/invalid ID leaves UNKNOWN without an ID. No other
+unvalidated provider field is stored. It then throws JOURNAL_METADATA. Both the
+same handle and a reopened handle refuse later forward work and automated
+cleanup, so rejection cannot hide a possibly created resource or permit the next
+creation. Probes cover mismatched updatedAt, missing ID and invalid-text ID, and
+prove provider values/diagnostics never reach disk. A failed append poisons that handle.
+An uncertain journal still records the result of a creation already in flight,
+but starts no new work and performs no cleanup. Complete
+listings and unchanged exact metadata are checked before deleting any resource;
+delete failures or missing absence proof remain UNKNOWN without retry. Unrelated
+resources and shared Preview bindings are outside cleanup scope. The owner
+manually deletes both databases and confirms no pending/live or retained paid
+artifacts; no unreachable URL is treated as deletion proof.

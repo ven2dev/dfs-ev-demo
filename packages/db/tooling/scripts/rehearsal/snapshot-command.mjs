@@ -1,3 +1,5 @@
+import { ownerInventory314 } from './owner-inventory.mjs';
+import { inspectLive314 } from './inspect-target.mjs';
 import { restoreAtomic } from './atomic-restore.mjs';
 // Reviewable owner commands only; importing makes no connection. Execution
 // still requires the owner's separately approved hosted window and input.
@@ -12,7 +14,7 @@ import { metadata, collect, schemaDigest, schemaText, archiveSequences, mappedSe
   compareManifest, jsonRows, same, SESSION_SQL, RELATIONS_SQL } from './reconcile.mjs';
 
 export function commandFingerprint() {
-  const files = ['snapshot-command.mjs', 'private-command.mjs', 'reconcile.mjs','atomic-restore.mjs', 'reference-restore.mjs', 'contracts.mjs', 'copy-hash-spike.mjs'];
+  const files = ['snapshot-command.mjs', 'private-command.mjs', 'reconcile.mjs','atomic-restore.mjs', 'reference-restore.mjs', 'contracts.mjs', 'copy-hash-spike.mjs','owner-inventory.mjs','inspect-target.mjs','settings-cost.ts'];
   return hash(files.map(name => name + '\0' + fs.readFileSync(new URL(name, import.meta.url), 'utf8')).join('\0'));
 }
 const common = ['formatVersion','stage','ownerApprovedExecution','ownerConfirmedUnsyncedPrivateStorage',
@@ -88,7 +90,7 @@ const codes = new Set(['INPUT_FIELDS','INPUT_JSON','INPUT_STAGE','OWNER_APPROVAL
   'SQL_UNCERTAIN','SQL_DIAGNOSTIC','SQL_SESSION','LOCAL_FREE_SPACE','CANONICAL_SIZE_LIMIT','CANONICAL_ROW_LIMIT',
   'ARCHIVE_SEQUENCE_COVERAGE','SNAPSHOT_PIN','TARGET_NOT_EMPTY','SAME_TARGET','SERIALIZATION_MISMATCH',
   'SCHEMA_FORMAT','SCHEMA_MISMATCH','STRUCTURE_MISMATCH','FIXED_POINT_MISMATCH','RELATION_MISMATCH','ROW_MISMATCH','SEQUENCE_MISMATCH','EXTERNAL_REFERENCE_MISMATCH',
-  'SECURITY_MISMATCH','SECURITY_OBJECT_MISSING','ACL_PRIVILEGE','DEFAULT_ACL_KIND','DEFAULT_ACL_GRANTOR']);
+  'OWNER_SCHEMA_CREATE','OWNER_INVENTORY','TARGET_SETTINGS_MISMATCH','SECURITY_MISMATCH','SECURITY_OBJECT_MISSING','ACL_PRIVILEGE','DEFAULT_ACL_KIND','DEFAULT_ACL_GRANTOR']);
 function failure(error) { return error instanceof Refusal && codes.has(error.code) ? error.code : 'LOCAL_TOOL_OR_IO_FAILURE'; }
 function emitReceipt(receipt, emit) {
   // Construct fixed public fields. Neither supplied keys nor exception messages
@@ -132,6 +134,7 @@ export async function runSource({ inputPath, local, signal, tool, space = freeBy
     await sql.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n' + SESSION_SQL);
     const meta = await metadata(sql); connected(meta, options.connection, true);
     check(space(root) >= Math.max(LIMITS.minimumFreeBytes, meta.bytes * LIMITS.sizeMultiplier + LIMITS.reserveBytes), 'LOCAL_FREE_SPACE');
+    const owners = await ownerInventory314(sql);
     const relations = jsonRows(await sql.query(RELATIONS_SQL));
     for (const relation of relations.filter(r => ['r','p','m'].includes(r.kind))) {
       await sql.query(`LOCK TABLE ${relation.identity} IN ACCESS SHARE MODE;`);
@@ -154,7 +157,7 @@ export async function runSource({ inputPath, local, signal, tool, space = freeBy
     check(listing.includes('TABLE DATA') || inventory.tables.length === 0, 'SOURCE_SCOPE_CHANGED');
     const manifest = { formatVersion: 1, issue: 314, commandSha256: commandFingerprint(),
       source: input.source.expected, sourceVersion: { number: meta.versionNum, patch: meta.version },
-      snapshot, serialization: serialization(meta), externalReferences: options.references, ...inventory,
+      snapshot, owners, serialization: serialization(meta), externalReferences: options.references, ...inventory,
       archiveSha256: hash(privateFile(archive)), schemaSha256: schemaDigest(schema),
       sequenceProvenance: 'archive setval; sequence allocation is not MVCC/frozen' };
     jsonWrite(path.join(dir, 'manifest.json'), manifest);
@@ -203,6 +206,9 @@ export async function runRestore({ inputPath, local, signal, tool, space = freeB
     ctx = commandContext(dir, serviceFiles(connection, dir, { readonly: false, local: Boolean(local) }), { signal, tool });
     await tools(ctx); sql = await ctx.sql();
     const meta = await metadata(sql); connected(meta, connection, false);
+    // Local fixtures inject trusted settings separately; no JSON flag bypasses
+    // the live hosted check immediately before any reference/target write.
+    if (!local || local.settings) await inspectLive314(sql, connection, local?.settings);
     same(manifest.serialization, serialization(meta), 'SERIALIZATION_MISMATCH');
     const empty = jsonRows(await sql.query(`SELECT json_build_object('count',(SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema') + (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
