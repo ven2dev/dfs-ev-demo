@@ -4,5 +4,10 @@
       "path": "/api/cron/sync-player-stats",
       "schedule": "0 13 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "rehearsal/dfsEV-314-preview-only": false
+    }
+  }
 }
